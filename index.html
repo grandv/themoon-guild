@@ -2753,11 +2753,11 @@ document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest(
 
 // ===== Attendance summary (overview) =====
 var attRange=4,attKey='all',attQ='',attOnlyAbs=true,pzAtt=null;
-var ATT_SH={gl_tue:'GL อ.',gl_thu:'GL พฤ.',siege:'ศึก',polar:'Polar'};
+var ATT_SH={gl:'GL',gl_tue:'GL อ.',gl_thu:'GL พฤ.',siege:'ศึก',polar:'Polar'};
 function attSessions(){
   const S={};const add=(key,date,src)=>{const id=key+'|'+date;return S[id]||(S[id]={key,date,pres:new Set(),abs:new Set(),src:new Set()})};
   attRecs.forEach(r=>{if(!r.key||!r.date)return;const s=add(r.key,r.date);s.src.add('check');(r.pres||[]).forEach(n=>s.pres.add(canon(n)));(r.abs||[]).forEach(n=>s.abs.add(canon(n)))});
-  const glDates={};(glMatches||[]).forEach(m=>{if(!m.date)return;const dow=new Date(m.date+'T12:00:00').getDay();const key=dow===4?'gl_thu':'gl_tue';const s=add(key,m.date);s.src.add('gl');glDates[key+'|'+m.date]=1;(m.rows||[]).forEach(r=>{if(r[0]===m.ours)s.pres.add(canon(r[1]))})});
+  const glDates={};(glMatches||[]).forEach(m=>{if(!m.date)return;const dow=new Date(m.date+'T12:00:00').getDay();const key=dow===4?'gl_thu':dow===2?'gl_tue':'gl';const s=add(key,m.date);s.src.add('gl');glDates[key+'|'+m.date]=1;(m.rows||[]).forEach(r=>{if(r[0]===m.ours)s.pres.add(canon(r[1]))})});
   Object.keys(glDates).forEach(id=>{const s=S[id];if(model)model.P.forEach(p=>{const n=canon(p.name);if(!s.pres.has(n))s.abs.add(n)});s.pres.forEach(n=>s.abs.delete(n))});
   return Object.values(S).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
 }
@@ -2773,7 +2773,7 @@ function renderAtt(){const box=$('attCard');if(!box)return;if(!isCloud()||!stfx(
   const foc=document.activeElement&&document.activeElement.id==='attQ';
   box.innerHTML=`<div class="head"><div><h2 style="margin:0">📋 ${T('สรุปการเข้าร่วมกิจกรรม')}</h2><div class="note">${T('จากการเช็กชื่อในหน้าปาร์ตี้ + ไฟล์ผล Guild League · ลา = แจ้งลาไว้แล้ว')}</div></div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><select id="attRange">${[[2,'2 สัปดาห์'],[4,'4 สัปดาห์'],[8,'8 สัปดาห์'],[0,'ทั้งหมด']].map(([v,n])=>`<option value="${v}" ${attRange===v?'selected':''}>${T(n)}</option>`).join('')}</select>
-    <select id="attKey"><option value="all">${T('ทุกกิจกรรม')}</option>${keys.map(k=>`<option value="${k}" ${attKey===k?'selected':''}>${esc(PBDEF[k]?PBDEF[k].n+' '+T(PBDEF[k].d):k)}</option>`).join('')}</select>
+    <select id="attKey"><option value="all">${T('ทุกกิจกรรม')}</option>${keys.map(k=>`<option value="${k}" ${attKey===k?'selected':''}>${esc(PBDEF[k]?PBDEF[k].n+' '+T(PBDEF[k].d):k==='gl'?'Guild League':k)}</option>`).join('')}</select>
     <label class="note" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="attOnly" ${attOnlyAbs?'checked':''}> ${T('เฉพาะคนที่ขาด')}</label><input id="attQ" placeholder="${T('ค้นหาชื่อ')}" value="${esc(attQ)}" style="max-width:160px"></div></div>
     ${!S.length?`<p class="note">${T('ยังไม่มีข้อมูลในช่วงนี้ — เช็กชื่อได้ที่หน้าปาร์ตี้ (ปุ่ม ✅ เช็กชื่อรอบนี้) หรือนำเข้าผล Guild League')}</p>`:`
     <div class="row" style="justify-content:flex-start;gap:6px;margin:8px 0"><span class="chip">${S.length} ${T('รอบ')}</span><span class="chip">❌ ${T('มีคนขาด')} <b>${totAbs}</b> ${T('คน')}</span><span class="note"><span class="attc p">✓</span> ${T('มา')} <span class="attc a">✗</span> ${T('ขาด')} <span class="attc l">ลา</span> ${T('ลา')} · ${T('ว่าง = ไม่ได้อยู่ในรายชื่อรอบนั้น')}</span></div>
