@@ -2190,7 +2190,7 @@ function renderParty(){try{syncBot()}catch(e){}
     <div class="row" style="margin-top:6px;justify-content:flex-start"><span class="chip">${T('จัดแล้ว')} <b>${placed}</b> ${T('คน')}</span><span class="chip">🔒 ${locked}/${all.length} ${T('ปาร์ตี้')}</span>${k==='polar'?`<span class="chip">${T('สัปดาห์')} <b>${esc(d.week||'—')}</b></span>`:''}</div>
     ${mine?`<div class="row" style="margin-top:8px;justify-content:flex-start">${T('ปาร์ตี้ของฉัน')}: ${mine}</div>`:''}</div>
     <div class="row">${staff?`${k==='polar'?`<button class="pri" data-pb="newweek">🔄 ${T('จัดรอบสัปดาห์นี้ (สลับห้อง)')}</button>`:`<button class="pri" data-pb="fill">✨ ${T('เติมช่องว่างอัตโนมัติ')}</button>`}
-    ${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost">${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button>`:''}<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button>${staff&&dcOn('party')?`<button data-pb="dcpost" class="ghost">📣 ${T('ประกาศลง Discord')}</button>`:''}</div></div>
+    ${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost">${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button>`:''}<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button>${staff&&dcOn('party')&&k!=='polar'?`<button data-pb="dcimg" class="ghost">🖼️ ${T('โพสต์รูปปาร์ตี้ลง Discord')}</button>`:''}${staff&&dcOn('party')?`<button data-pb="dcpost" class="ghost">📣 ${T('ประกาศลง Discord')}</button>`:''}</div></div>
     ${staff&&k!=='x'?(()=>{const fam=k.startsWith('gl')?'gl':k,TP=pbTpls.filter(t=>t.fam===fam);const lastA=attRecs.filter(r=>r.key===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
       return `<div class="pbtools"><div class="pbtgroup"><b>📁 ${T('แม่แบบ')}</b>${k==='polar'?`<span class="note">${T('Polarity ใช้ระบบสลับห้องแทน')}</span>`:`<select id="tplSel"><option value="">${T('— เลือกแม่แบบ —')}</option>${TP.map(t=>`<option value="${t.id}">${esc(t.name)} (${new Date(t.ts).toLocaleDateString(LOCALE[LANG]||'th-TH',{day:'numeric',month:'short'})})</option>`).join('')}</select><button class="sm" data-pb="tplload">📂 ${T('โหลด')}</button><button class="sm ghost" data-pb="tpldel">🗑</button><input id="tplName" placeholder="${T('ชื่อแม่แบบ เช่น GL ชุดหลัก')}" maxlength="30" style="width:12em"><button class="sm" data-pb="tplsave">＋ ${T('บันทึกเป็นแม่แบบ')}</button>`}</div>
         <div class="pbtgroup"><b>✅ ${T('เช็กชื่อ')}</b>${pbAtt?`<input type="date" id="attDate" value="${pbAttDate||dstr(Date.now())}"><span class="note">${T('แตะชื่อคนที่ไม่มา')} · ${T('ขาด')} <b>${pbAbs.size}</b></span><button class="sm pri" data-pb="attsave">${T('บันทึกเช็กชื่อ')}</button><button class="sm ghost" data-pb="attoff">${T('ยกเลิก')}</button>`:`<button class="sm" data-pb="atton">✅ ${T('เช็กชื่อรอบนี้')}</button>${lastA?`<span class="note">${T('ล่าสุด')} ${esc(lastA.date)}: ${T('มา')} ${(lastA.pres||[]).length} · ${T('ขาด')} ${(lastA.abs||[]).length}</span>`:''}`}</div></div>`})():''}
@@ -2263,6 +2263,7 @@ function pbAction(t){
       if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=a==='tplload'?T('ยืนยันโหลด (แทนที่ของเดิม)'):T('ยืนยันลบ');return true}
       if(a==='tpldel'){FB.db.doc('meta/pbtpl').set({list:pbTpls.filter(x=>x.id!==id)}).catch(ferr);return true}
       const cp=P=>JSON.parse(JSON.stringify(P||[])).map(p=>({...p,id:uid()}));const nd={...d,parties:cp(t.parties)};if(isGL(k))nd.down=cp(t.down);pbSave(k,nd);say(T('โหลดแม่แบบแล้ว — กด ↶ ย้อนกลับได้'));return true}
+    if(a==='dcimg'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('กดอีกครั้งเพื่อโพสต์รูป');return true}el.disabled=true;pbPostImage(k,d).then(ok=>{say(ok?T('โพสต์รูปปาร์ตี้ลง Discord แล้ว'):T('ส่งไม่สำเร็จ'));renderParty()});return true}
     if(a==='dcpost'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('กดอีกครั้งเพื่อประกาศ');return true}el.disabled=true;(()=>{const lv=new Set(leaves.filter(l=>l.week===monKey(Date.now())&&(l.acts||[]).includes(k)).map(l=>canon(l.char)));const all=[...(d.parties||[]),...(d.down||[]),...(d.up||[])].flatMap(p=>(p.m||[]).filter(Boolean)).filter(c=>!lv.has(canon(c)));const ids=[...new Set(all.map(linkOf).filter(Boolean))];return dcPost('party',(ids.length?ids.map(x=>`<@${x}>`).join(' ')+'\n':'')+'```\n'+pbTextBi(k,d)+'\n```',null,ids)})().then(ok=>{say(ok?T('ประกาศลง Discord แล้ว'):T('ส่งไม่สำเร็จ'));renderParty()});return true}
     if(a==='text'){navigator.clipboard.writeText(pbText(k,d)).then(()=>say(T('คัดลอกแล้ว — วางใน Discord/LINE ได้เลย')),()=>say(T('คัดลอกไม่ได้ในหน้านี้')));return true}
     if(!staff)return true;
@@ -2803,6 +2804,32 @@ function renderAtt(){const box=$('attCard');if(!box)return;if(!isCloud()||!stfx(
 }
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='attRange'){attRange=+e.target.value;renderAtt()}else if(id==='attKey'){attKey=e.target.value;renderAtt()}else if(id==='attOnly'){attOnlyAbs=e.target.checked;renderAtt()}});
 document.addEventListener('input',e=>{if(e.target.id==='attQ'){attQ=e.target.value;renderAtt()}});
+
+// ===== Party board image (GL / Siege) =====
+var PBCOL=['#e8423f','#f2a900','#3fa7e8','#5fc46a','#b46ae8','#e86ab4','#2ec4b6','#ff7f50','#8d99ae','#c9a227','#6a8ee8','#e85d75'];
+async function pbImage(k,d){const def=PBDEF[k],lv=new Set(leaves.filter(l=>l.week===monKey(Date.now())&&(l.acts||[]).includes(k)).map(l=>canon(l.char)));
+  const rooms=pbRooms(k,d).map(([r,P])=>[isGL(k)?(r==='main'?'ห้องบน · Upper':'ห้องล่าง · Lower'):'ปาร์ตี้ · Parties',(P||[]).map((p,i)=>({p,i})).filter(x=>x.p.m&&x.p.m.some(Boolean))]).filter(r=>r[1].length);
+  await document.fonts.load('700 20px "IBM Plex Sans Thai"').catch(()=>{});
+  const W=1200,COLS=3,CW=(W-48-24*(COLS-1))/COLS,RH=30,HH=110,F='"IBM Plex Sans Thai","Noto Sans JP","Noto Sans SC",sans-serif';
+  let y=HH+10;const plan=[];let ci=0;
+  for(const [title,L] of rooms){plan.push({t:'room',y,title});y+=44;for(let i=0;i<L.length;i+=COLS){const row=L.slice(i,i+COLS);const h=50+Math.max(...row.map(x=>x.p.m.filter(Boolean).length))*RH+12;row.forEach((x,j)=>plan.push({t:'card',x:24+j*(CW+24),y,h,x0:x,c:PBCOL[(ci++)%PBCOL.length]}));y+=h+18}}
+  const H=y+30,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.scale(2,2);g.textBaseline='middle';
+  g.fillStyle='#14161d';g.fillRect(0,0,W,H);const grd=g.createLinearGradient(0,0,W,0);grd.addColorStop(0,'#3a2f6b');grd.addColorStop(1,'#1d4f6b');g.fillStyle=grd;g.fillRect(0,0,W,HH);
+  g.fillStyle='#fff';g.font=`700 34px ${F}`;g.fillText(`${def.ic||''} ${def.n} · ${T(def.d)}`,28,40);g.font=`500 19px ${F}`;g.fillStyle='#dfe3f0';
+  const dEn={'วันอังคาร':'Tuesday','วันพฤหัสบดี':'Thursday','วันอาทิตย์':'Sunday'}[def.d]||'';g.fillText(`${dEn} · ${def.t}`,28,80);g.textAlign='right';g.font=`700 20px ${F}`;g.fillText('🌙 TheMoon',W-28,40);g.textAlign='left';
+  const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  for(const it of plan){if(it.t==='room'){g.fillStyle='#e9ecf5';g.font=`700 22px ${F}`;g.fillText('【'+it.title+'】',24,it.y+20);continue}
+    const {p,i}=it.x0,M=p.m.filter(Boolean);rr(it.x,it.y,CW,it.h,12);g.fillStyle='#1c2030';g.fill();g.save();rr(it.x,it.y,CW,44,12);g.clip();g.fillStyle=it.c;g.fillRect(it.x,it.y,CW,44);g.restore();
+    g.fillStyle='#fff';g.font=`700 19px ${F}`;{const pn=pName(p,i);g.fillText(`${/^ปาร์ตี้ \d+$/.test(pn)?pn+' · Party '+(i+1):pn}${p.lock?' 🔒':''}`,it.x+14,it.y+22)}g.textAlign='right';g.font=`600 15px ${F}`;g.fillText(`${M.length} คน · ppl`,it.x+CW-14,it.y+22);g.textAlign='left';
+    M.forEach((c,j)=>{const yy=it.y+50+j*RH+RH/2,pi=pInfo(c)||{},off=lv.has(canon(c));g.fillStyle=it.c;g.fillRect(it.x+12,yy-9,3,18);g.fillStyle=off?'#7a8094':'#eef0f6';g.font=`600 17px ${F}`;let nm=c;while(g.measureText(nm).width>CW-150&&nm.length>2)nm=nm.slice(0,-1);g.fillText(nm+(nm!==c?'…':''),it.x+24,yy);
+      if(off){const w=g.measureText(nm).width;g.fillRect(it.x+24,yy,w,1.5);}g.textAlign='right';g.fillStyle=off?'#e8a33f':'#8b93a7';g.font=`500 13px ${F}`;g.fillText(off?'ลา · Leave':(pi.cls||''),it.x+CW-14,yy);g.textAlign='left'});}
+  return new Promise(r=>cv.toBlob(r,'image/png'))}
+async function pbPostImage(k,d){if(!dcOn('party'))return false;const blob=await pbImage(k,d),def=PBDEF[k];const lv=new Set(leaves.filter(l=>l.week===monKey(Date.now())&&(l.acts||[]).includes(k)).map(l=>canon(l.char)));
+  const all=pbRooms(k,d).flatMap(([,P])=>(P||[]).flatMap(p=>(p.m||[]).filter(Boolean))).filter(c=>!lv.has(canon(c)));const ids=[...new Set(all.map(linkOf).filter(Boolean))];
+  const dEn={'วันอังคาร':'Tuesday','วันพฤหัสบดี':'Thursday','วันอาทิตย์':'Sunday'}[def.d]||'';const fn=`party_${k}.png`;const fd=new FormData();
+  fd.append('payload_json',JSON.stringify({username:'TheMoon Guild',content:`${def.ic||'⚔️'} **${def.n} · ${def.d}** / ${dEn} — ${def.t}\nจัดปาร์ตี้แล้ว ดูชื่อตัวเองในรูปได้เลย · Party lineup is ready — find your name below${ids.length?'\n'+ids.map(i=>`<@${i}>`).join(' '):''}`,allowed_mentions:{parse:[],users:ids.slice(0,100)},attachments:[{id:0,filename:fn}]}));fd.append('files[0]',blob,fn);
+  try{const r=await fetch(dcHooks.party,{method:'POST',body:fd});return r.ok}catch(e){return false}}
+window.__pb={pbImage};
 
 const hv=()=>{const h=location.hash.slice(1);if(h==='leave'){leaveOpen=true;setView('party');const go=(n)=>{const e=$('evTop');if(e&&e.querySelector('.lvbox,.lvbar')){e.scrollIntoView({behavior:'smooth',block:'start'})}else if(n>0)setTimeout(()=>go(n-1),500)};go(20);return}setView(h==='auction'||h==='party'||h==='gl'||h==='mine'?(h==='mine'?'dash':h):'dash')};window.addEventListener('hashchange',hv);hv();
 startTr();
