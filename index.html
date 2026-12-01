@@ -288,6 +288,17 @@ button.chip{min-height:36px;cursor:pointer}
 .slowagain{background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:12px}#slowList li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .cmpbox{padding:10px 12px;border:1px dashed var(--line);border-radius:12px;margin-bottom:12px}
 .pbsavebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pbs-ok{color:var(--good);font-weight:600}.pbs-ing{color:var(--warn)}
+.pbfind{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;border:2px solid #f5c542!important;background:linear-gradient(90deg,color-mix(in srgb,#f5c542 16%,var(--card)),var(--card))!important}
+.pbfind .pfme{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}.pbfind .pfme b.big{font-size:18px}
+.pbfind input{flex:1 1 220px;min-width:180px;font-size:15px;padding:10px 12px}
+.pbfind .pfres{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.pbfind .pfres:empty{display:none}
+.pbfind .pfres button{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;font-size:14px;min-height:0}
+.pbs.me{outline:3px solid #f5c542;outline-offset:1px;box-shadow:0 0 14px #f5c54299}.pbs.me .nm b::before{content:'⭐ '}
+body.pbspot #pbBoard .pbp:not(:has(.spotme)){opacity:.22;filter:grayscale(.85);transition:.25s}
+body.pbspot #pbBoard .pbs:not(.spotme){opacity:.35}
+.pbs.spotme{position:relative;z-index:5;transform:scale(1.07);outline:4px solid #f5c542;outline-offset:2px;animation:spotp 1s ease-in-out infinite alternate}
+.pbs.spotme::after{content:'👈 ' attr(data-you);position:absolute;right:-6px;top:-14px;background:#f5c542;color:#222;font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+@keyframes spotp{from{box-shadow:0 0 6px 2px #f5c54288}to{box-shadow:0 0 26px 8px #f5c542cc}}
 .glrooms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .glrooms button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;min-height:0}
 .glrooms button b{font-size:16px}.glrooms button span{font-size:13px;color:var(--mute)}
@@ -556,6 +567,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
   <div id="evTop" style="margin-top:14px"></div>
   <div class="evtabs" id="pbTab" role="tablist" translate="no"><button data-v="gl_tue" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันอังคาร · Tue</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="gl_thu" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันพฤหัส · Thu</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="siege" class="evc" style="--bg:url(ev_siege.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>ศึกชิงปราสาท</b><i>Siege War</i></span></button><button data-v="polar" class="evc" style="--bg:url(ev_polar.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>Polarity Zone</b><i>ศึกขาวดำ · Black &amp; White</i></span></button></div>
   <div class="card" id="pbHead" style="margin-top:12px"></div>
+  <div class="card pbfind" id="pbFind" style="margin-top:12px"></div>
   <div class="pbwrap" id="pbWrap"><aside class="pbroster card" id="pbRoster"></aside><div class="card" id="pbBoard"></div></div>
 </section>
 </main>
@@ -2177,6 +2189,33 @@ function polarNewWeek(){
 function pbText(k,d){const head=`${PBDEF[k].n} · ${T(PBDEF[k].d)} ${PBDEF[k].t}`;const sec=(t,P)=>(t?`\n【${t}】`:'')+P.map((p,i)=>p.m.some(Boolean)?`\n${pName(p,i)}${p.lock?' 🔒':''}: ${p.m.filter(Boolean).map(c=>`${c} (${RSHORT[roleC(c)]})`).join(', ')}`:'').join('');
   if(isGL(k))return head+sec(T('ห้องบน'),d.parties)+'\n'+sec(T('ห้องล่าง'),d.down);
   return k==='polar'?head+` · ${T('สัปดาห์')} ${d.week||sunKey()}`+sec(T('ห้องบน'),d.up)+'\n'+sec(T('ห้องล่าง'),d.down):head+sec('',d.parties)}
+/* ---- find my name / spotlight ---- */
+let pbFQ='',pbWantSpot=null,pbAutoSpot={};
+const pbFold=s=>(typeof pzCore==='function'?pzCore(s):String(s||'').toLowerCase());
+function pbWhereTxt(d,k,c){const w=pbWhere(d,k,c);
+  if(onLeave(c,k))return {t:'🙋 แจ้งลา · On leave',w:null};
+  if(!w)return {t:isGL(k)?'⬇ ห้องล่าง (ยังไม่ระบุปาร์ตี้) · Lower room':'ยังไม่ได้จัด · Not assigned',w:null,low:isGL(k)};
+  const rm=k==='polar'?(w.r==='up'?'⬆ ห้องบน · Upper':'⬇ ห้องล่าง · Lower'):isGL(k)?(w.r==='down'?'⬇ ห้องล่าง · Lower':'⬆ ห้องบน · Upper'):'';
+  return {t:(rm?rm+' · ':'')+wName(d,k,w),w}}
+function pbFindRes(k,d){const q=pbFold(pbFQ.trim());if(!q)return '';
+  const names=new Set(model?model.P.map(p=>p.name):[]);pbRooms(k,d).forEach(([,P])=>P.forEach(p=>p.m.filter(Boolean).forEach(c=>names.add(c))));
+  const hit=[...names].filter(c=>pbFold(c).includes(q)).slice(0,8);
+  if(!hit.length)return `<span class="note">ไม่พบชื่อ · No match</span>`;
+  return hit.map(c=>{const x=pbWhereTxt(d,k,c);return `<button class="ghost" data-pbgo="${esc(c)}"><b>${esc(c)}</b> → ${esc(x.t)}${x.w?' 📍':''}</button>`}).join('')}
+function pbFindRender(k,d,me){const el=$('pbFind');if(!el)return;
+  let mine='';if(me){const x=pbWhereTxt(d,k,me);mine=`<div class="pfme">📍 <span>คุณ · You: <b>${esc(me)}</b></span> → <b class="big">${esc(x.t)}</b>${x.w?`<button class="pri sm" data-pbgo="${esc(me)}">👀 ดูตำแหน่งฉัน · Show me</button>`:''}</div>`}
+  el.innerHTML=mine+`<input id="pbFQ" placeholder="🔍 พิมพ์ชื่อตัวละครเพื่อหาว่าอยู่ห้อง/ปาร์ตี้ไหน · Type your name to find your party" value="${esc(pbFQ)}"><div class="pfres" id="pbFRes">${pbFindRes(k,d)}</div>`;
+  if(me&&!pbAutoSpot[k]&&!stfx()){pbAutoSpot[k]=1;const w=pbWhere(d,k,me);if(w)setTimeout(()=>pbSpot(me),300)}}
+function pbSpot(c){const k=pbKey,d=pbDoc(k),w=pbWhere(d,k,c);if(!w)return;
+  if(isGL(k)&&pbGLRoom!==w.r){pbGLRoom=w.r;pbGLTouched=true;pbWantSpot=c;renderParty();return}
+  document.querySelectorAll('.spotme').forEach(x=>x.classList.remove('spotme'));
+  const li=document.querySelector(`#pbBoard [data-slot="${w.r}|${w.i}|${w.j}"]`);if(!li)return;
+  li.dataset.you=canon(c)===canon(myChar()||'')?'คุณอยู่ตรงนี้ · You':'อยู่ตรงนี้ · Here';
+  li.classList.add('spotme');document.body.classList.add('pbspot');li.scrollIntoView({behavior:'smooth',block:'center'});
+  clearTimeout(pbSpot.t);pbSpot.t=setTimeout(pbUnspot,7000)}
+function pbUnspot(){document.body.classList.remove('pbspot');document.querySelectorAll('.spotme').forEach(x=>x.classList.remove('spotme'))}
+document.addEventListener('input',e=>{if(e.target.id==='pbFQ'){pbFQ=e.target.value;const r=$('pbFRes');if(r)r.innerHTML=pbFindRes(pbKey,pbDoc(pbKey))}});
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-pbgo]');if(g){e.preventDefault();e.stopPropagation();pbSpot(g.dataset.pbgo);return}if(document.body.classList.contains('pbspot')&&!e.target.closest('#pbFind'))pbUnspot()},true);
 function renderParty(){try{syncBot()}catch(e){}
   if(!$('pbBoard'))return;
   if(!isCloud()){$('pbBoard').innerHTML=`<p class="note">${T('ใช้ได้เมื่อเชื่อมฐานข้อมูล')}</p>`;return}
@@ -2190,7 +2229,7 @@ function renderParty(){try{syncBot()}catch(e){}
     <div class="row" style="margin-top:6px;justify-content:flex-start"><span class="chip">${T('จัดแล้ว')} <b>${placed}</b> ${T('คน')}</span><span class="chip">🔒 ${locked}/${all.length} ${T('ปาร์ตี้')}</span>${k==='polar'?`<span class="chip">${T('สัปดาห์')} <b>${esc(d.week||'—')}</b></span>`:''}</div>
     ${mine?`<div class="row" style="margin-top:8px;justify-content:flex-start">${T('ปาร์ตี้ของฉัน')}: ${mine}</div>`:''}</div>
     <div class="row">${staff?`${k==='polar'?`<button class="pri" data-pb="newweek">🔄 ${T('จัดรอบสัปดาห์นี้ (สลับห้อง)')}</button>`:`<button class="pri" data-pb="fill">✨ ${T('เติมช่องว่างอัตโนมัติ')}</button>`}
-    ${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost">${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button>`:''}<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button>${staff&&dcOn('party')&&k!=='polar'?`<button data-pb="dcimg" class="ghost">🖼️ ${T('โพสต์รูปปาร์ตี้ลง Discord')}</button>`:''}${staff&&dcOn('party')?`<button data-pb="dcpost" class="ghost">📣 ${T('ประกาศลง Discord')}</button>`:''}</div></div>
+    ${isGL(k)?`<button data-pb="filldown">⬇ ${T('ใส่คนที่เหลือลงห้องล่าง')} · Rest → Lower</button>`:''}${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost">${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button>`:''}<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button>${staff&&dcOn('party')&&k!=='polar'?`<button data-pb="dcimg" class="ghost">🖼️ ${T('โพสต์รูปปาร์ตี้ลง Discord')}</button>`:''}${staff&&dcOn('party')?`<button data-pb="dcpost" class="ghost">📣 ${T('ประกาศลง Discord')}</button>`:''}</div></div>
     ${staff&&k!=='x'?(()=>{const fam=k.startsWith('gl')?'gl':k,TP=pbTpls.filter(t=>t.fam===fam);const lastA=attRecs.filter(r=>r.key===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
       return `<div class="pbtools"><div class="pbtgroup"><b>📁 ${T('แม่แบบ')}</b>${k==='polar'?`<span class="note">${T('Polarity ใช้ระบบสลับห้องแทน')}</span>`:`<select id="tplSel"><option value="">${T('— เลือกแม่แบบ —')}</option>${TP.map(t=>`<option value="${t.id}">${esc(t.name)} (${new Date(t.ts).toLocaleDateString(LOCALE[LANG]||'th-TH',{day:'numeric',month:'short'})})</option>`).join('')}</select><button class="sm" data-pb="tplload">📂 ${T('โหลด')}</button><button class="sm ghost" data-pb="tpldel">🗑</button><input id="tplName" placeholder="${T('ชื่อแม่แบบ เช่น GL ชุดหลัก')}" maxlength="30" style="width:12em"><button class="sm" data-pb="tplsave">＋ ${T('บันทึกเป็นแม่แบบ')}</button>`}</div>
         <div class="pbtgroup"><b>✅ ${T('เช็กชื่อ')}</b>${pbAtt?`<input type="date" id="attDate" value="${pbAttDate||dstr(Date.now())}"><span class="note">${T('แตะชื่อคนที่ไม่มา')} · ${T('ขาด')} <b>${pbAbs.size}</b></span><button class="sm pri" data-pb="attsave">${T('บันทึกเช็กชื่อ')}</button><button class="sm ghost" data-pb="attoff">${T('ยกเลิก')}</button>`:`<button class="sm" data-pb="atton">✅ ${T('เช็กชื่อรอบนี้')}</button>${lastA?`<span class="note">${T('ล่าสุด')} ${esc(lastA.date)}: ${T('มา')} ${(lastA.pres||[]).length} · ${T('ขาด')} ${(lastA.abs||[]).length}</span>`:''}`}</div></div>`})():''}
@@ -2217,6 +2256,7 @@ function renderParty(){try{syncBot()}catch(e){}
        return `<div class="glrooms" translate="no"><button data-glroom="main" class="${R==='main'?'on':''}"><b>⬆ ${T('ห้องบน')} · Upper</b><span>${cnt('main')}/${d.parties.length*PSIZE} ${T('คน')}</span></button><button data-glroom="down" class="${R==='down'?'on':''}"><b>⬇ ${T('ห้องล่าง')} · Lower</b><span>${cnt('down')}/${GLDOWN} ${T('คน')}</span></button></div>`+room(R,R==='down'?d.down:d.parties,'')})()
     :room('main',d.parties,''))+(staff&&k!=='polar'?`<div class="row" style="margin-top:10px"><button class="sm ghost" data-pb="add" data-r="${isGL(k)?pbGLRoom:'main'}">＋ ${T('เพิ่มปาร์ตี้')}</button><button class="sm ghost" data-pb="del" data-r="${isGL(k)?pbGLRoom:'main'}">− ${T('ลบปาร์ตี้สุดท้าย')}</button></div>`:'')+
     (staff&&!d.ts&&k!=='polar'?`<p class="note">${T('ยังไม่ได้จัด — ลากชื่อจากรายชื่อด้านซ้ายมาวางในช่อง')}</p>`:'')+(k==='polar'&&!d.up.length&&!d.down.length?`<div class="empty">${T('ยังไม่ได้จัดรอบสัปดาห์นี้')}${staff?' — '+T('กด "จัดรอบสัปดาห์นี้ (สลับห้อง)"'):''}</div>`:'');
+  pbFindRender(k,d,me);if(pbWantSpot){const n=pbWantSpot;pbWantSpot=null;setTimeout(()=>pbSpot(n),60)}
   /* roster */
   $('pbWrap').classList.toggle('noroster',!staff);
   if(staff&&model){const q=pbQ.toLowerCase(),hist=k==='polar'?(d.hist||{}):{};
@@ -2274,6 +2314,7 @@ function pbAction(t){
     else if(a==='rm')pbRemove({r:el.dataset.r,i:+el.dataset.i,j:+el.dataset.j});
     else if(a==='add'){L.push(emptyParty());pbSave(k,d)}
     else if(a==='del'){const p=L[L.length-1];if(!p)return true;if(p.lock||p.m.some(Boolean)){say(T('ปาร์ตี้สุดท้ายยังมีคนอยู่ — เอาออกก่อน'));return true}L.pop();pbSave(k,d)}
+    else if(a==='filldown'&&isGL(k)){const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));const free=d.down.reduce((a,p)=>a+(p.lock?0:p.m.filter(x=>!x).length),0);balancedFill(d.down,pool.slice(0,free));pbSave(k,d);pbGLRoom='down';say(`⬇ ${Math.min(pool.length,free)} คน → ห้องล่าง · Lower room`)}
     else if(a==='fill'){const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));balancedFill(isGL(k)?pbList(k,d,pbGLRoom):d.parties,[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k)));pbSave(k,d);say(T('เติมช่องว่างแล้ว — ปาร์ตี้ที่ครบ 5 คนถูกล็อคอัตโนมัติ'))}
     else if(a==='clear'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยันล้าง');return true}pbRooms(k,d).filter(([r])=>!isGL(k)||r===pbGLRoom).forEach(([,P])=>P.forEach(p=>{if(!p.lock)p.m=Array(PSIZE).fill('')}));pbSave(k,d)}
     else if(a==='copytue'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยัน (จะแทนที่ของเดิม)');return true}const s=pbDoc('gl_tue');pbSave(k,{parties:s.parties.map(p=>({...p,id:uid()})),down:s.down.map(p=>({...p,id:uid()}))})}
