@@ -2213,7 +2213,7 @@ function pbText(k,d){const head=`${PBDEF[k].n} · ${T(PBDEF[k].d)} ${PBDEF[k].t}
 /* ---- find my name / spotlight ---- */
 let pbFQ='',pbWantSpot=null,pbAutoSpot={};
 const pbFold=s=>(typeof pzCore==='function'?pzCore(s):String(s||'').toLowerCase());
-function pbWhereTxt(d,k,c){const w=pbWhere(d,k,c);
+function pbWhereTxt(d,k,c){if(k==='polar'&&pzData){const D=pzDoc(),t=PZT.find(x=>D.teams[x].m.some(n=>canon(n)===canon(c)));if(t){const cur=pzCur(D);return {t:`☯️ Team ${t} · ${T('ลงรอบถัดไป')} ${pzFmt(pzNext(t,D))}${cur&&cur.t===t?' · ▶ '+T('อาทิตย์นี้')+' / This week':''}`,w:null}}}const w=pbWhere(d,k,c);
   if(onLeave(c,k))return {t:'🙋 แจ้งลา · On leave',w:null};
   if(!w)return {t:isGL(k)?'⬇ ห้องล่าง (ยังไม่ระบุปาร์ตี้) · Lower room':'ยังไม่ได้จัด · Not assigned',w:null,low:isGL(k)};
   const rm=k==='polar'?(w.r==='up'?'⬆ ห้องบน · Upper':'⬇ ห้องล่าง · Lower'):isGL(k)?(w.r==='down'?'⬇ ห้องล่าง · Lower':'⬆ ห้องบน · Upper'):'';
