@@ -392,6 +392,12 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 @media(max-width:700px){.pg{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /*m*/
+.gsteps{display:flex;flex-direction:column;gap:6px;margin:10px auto 14px;max-width:420px;text-align:left}
+.gsteps span{padding:8px 12px;border-radius:10px;font-size:14px;border:1px solid var(--line)}.gsteps .ok{color:var(--good);opacity:.8}.gsteps .now{border:2px solid var(--acc);background:var(--accbg);font-weight:700}
+.reqlist{display:grid;gap:6px;margin:10px 0;text-align:left;max-height:50vh;overflow:auto}
+.reqi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px;cursor:pointer;min-height:48px}
+.reqi span{font-size:13px;color:var(--mute)}.reqi.on{border:2px solid var(--acc);background:var(--accbg)}
+.reqok{margin:12px 0;padding:14px;border-radius:14px;border:2px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card));text-align:center}.reqok b{display:block;font-size:22px;margin-top:4px}
 .langsel{min-height:34px;padding:4px 8px;font-size:13.5px;border-radius:9px}
 #sortSel{display:none}
 @media(max-width:700px){
@@ -401,8 +407,11 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
   .right{margin-left:auto;gap:6px}
   .right .btn{min-height:36px;padding:6px 12px;font-size:14px}
   #viewAs .seg button{min-height:30px;padding:2px 8px;font-size:12.5px}
-  nav{order:5;flex:1 1 100%;margin:0 -4px}
-  nav a{padding:6px 10px;font-size:14px}
+  nav{order:5;flex:1 1 100%;margin:2px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;overflow:visible}
+  nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px 5px;font-size:11.5px;line-height:1.15;white-space:normal;text-align:center;border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden;word-break:break-word}
+  nav a::before{content:attr(data-ic);font-size:21px;line-height:1.1}
+  nav a.on{background:var(--accbg);color:var(--acc);border-color:var(--acc);font-weight:700}
+  nav a[hidden],body.localmode nav a.cloudonly{display:none}
   main{padding-top:14px}
   .hero h1{font-size:24px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -454,7 +463,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 <body>
 <div class="bar"><div class="wrap">
   <div class="brand"><span class="moon"></span>TheMoon</div>
-  <nav><a href="#overview" data-view="dash"><span class="nv-a">ภาพรวม</span><span class="nv-m">หน้าของฉัน</span></a><a href="#classes" data-view="dash">อาชีพ</a><a href="#members" data-view="dash">สมาชิก</a><a href="#log" class="riskonly" data-view="dash">ประวัติ</a><a href="#auction" data-view="auction" class="cloudonly">ประมูล</a><a href="#gl" data-view="gl" class="cloudonly">Guild League</a><a href="#party" data-view="party" class="cloudonly">ปาร์ตี้</a><a href="#access" class="staffonly" id="navAccess" data-view="dash" hidden>สิทธิ์เข้าดู <span id="pendN"></span></a><a href="#settings" class="staffonly" data-view="dash">ตั้งค่า</a></nav>
+  <nav><a data-ic="🏠" href="#overview" data-view="dash"><span class="nv-a">ภาพรวม</span><span class="nv-m">หน้าของฉัน</span></a><a data-ic="🧙" href="#classes" data-view="dash">อาชีพ</a><a data-ic="👥" href="#members" data-view="dash">สมาชิก</a><a data-ic="📜" href="#log" class="riskonly" data-view="dash">ประวัติ</a><a data-ic="💰" href="#auction" data-view="auction" class="cloudonly">ประมูล</a><a data-ic="🏆" href="#gl" data-view="gl" class="cloudonly">Guild League</a><a data-ic="⚔️" href="#party" data-view="party" class="cloudonly">ปาร์ตี้</a><a data-ic="🔑" href="#access" class="staffonly" id="navAccess" data-view="dash" hidden>สิทธิ์เข้าดู <span id="pendN"></span></a><a data-ic="⚙️" href="#settings" class="staffonly" data-view="dash">ตั้งค่า</a></nav>
   <div class="right"><span id="langTop"></span><span class="pill hide-s" id="storePill">เก็บในเครื่องนี้</span><span id="viewAs" hidden></span><span id="auth"></span>
     <label class="btn pri staffonly">อัปโหลด CSV<input type="file" id="file" accept=".csv,text/csv" multiple></label></div>
 </div></div>
@@ -1863,6 +1872,15 @@ function setGate(g,extra){gate=g;$('gate').hidden=!g;document.body.classList.tog
 function applyRole(){const er=effRole();document.body.classList.toggle('viewer',isCloud()&&er==='member');document.body.classList.toggle('norisk',NR());document.body.classList.toggle('preview',role==='owner'&&viewAs==='member');const na=$('navAccess');if(na)na.hidden=!(isCloud()&&(er==='owner'||er==='officer'));
   const va=$('viewAs');if(va){const own=isCloud()&&role==='owner'&&!gate;va.hidden=!own;if(own)va.innerHTML=`<div class="seg" title="${T('สลับมุมมอง')}"><button data-viewas="admin" aria-pressed="${viewAs!=='member'}">Admin</button><button data-viewas="member" aria-pressed="${viewAs==='member'}">Member</button></div>`}}
 async function loadRoster(){try{const d=await FB.db.doc('public/roster').get();roster=d.exists?(d.data().names||[]):[]}catch(e){roster=[]}}
+let reqQ='',reqSel='';
+function reqListHTML(){if(!roster.length)return `<p class="note">${T('กำลังโหลดรายชื่อ…')}</p>`;const q=reqQ.trim();
+  const f=x=>(typeof pzCore==='function'?pzCore(x):String(x).toLowerCase());
+  let L;if(q){const c=f(q),lq=q.toLowerCase();L=roster.filter(r=>r.n.toLowerCase().includes(lq)||(c&&f(r.n).includes(c)))}
+  else{const g=String((user&&user.displayName)||'').split(/\s+/).filter(w=>w.length>=3).map(f);L=g.length?roster.filter(r=>g.some(w=>f(r.n).includes(w)||w.includes(f(r.n))&&f(r.n).length>=3)):[];if(!L.length)return `<p class="note">⬆️ ${T('เริ่มพิมพ์ชื่อด้านบน')} · Start typing above</p>`}
+  if(!L.length)return `<p class="note">${T('ไม่พบชื่อนี้ ลองพิมพ์แค่บางส่วน')} · No match, try part of the name</p>`;
+  return L.slice(0,12).map(r=>`<button class="reqi ${reqSel===r.n?'on':''}" data-reqpick="${esc(r.n)}"><b>${esc(r.n)}</b><span>${esc(r.c||'')}</span></button>`).join('')}
+document.addEventListener('input',e=>{if(e.target.id==='reqQ'){reqQ=e.target.value;reqSel='';const L=$('reqList');if(L)L.innerHTML=reqListHTML();const ok=document.querySelector('.reqok');if(ok)ok.remove()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-reqpick]');if(b){reqSel=b.dataset.reqpick;renderGate();const ok=document.querySelector('.reqok');if(ok)ok.scrollIntoView({behavior:'smooth',block:'center'});return}if(e.target.id==='reqBack'){reqSel='';renderGate();const q=$('reqQ');if(q)q.focus()}});
 function renderGate(extra){
   if(!gate){$('gate').innerHTML='';return}
   const head=`<div class="moon"></div><h1>TheMoon</h1>`,out=user?`<button class="ghost sm" id="logout">${T('ออกจากระบบ')}</button>`:'';
@@ -1872,9 +1890,13 @@ function renderGate(extra){
   else if(gate==='login')h=`${head}<p>${T('หน้านี้สำหรับสมาชิกกิลด์ TheMoon เท่านั้น')}</p><p>${T('ล็อกอินด้วย Google แล้วเชื่อมตัวละครของคุณในกิลด์ ก็เข้าดูได้เลย')}</p><div class="row"><button class="pri" id="login">${T('เข้าสู่ระบบด้วย Google')}</button></div>${appWarn}`;
   else if(gate==='request'){
     if(!roster.length)loadRoster().then(()=>{if(gate==='request'&&roster.length)renderGate()});
-    h=`${head}<p>${T('สวัสดี')} ${esc(user.displayName||user.email)}</p><p>${T('เลือกชื่อตัวละครของคุณในกิลด์ เพื่อเชื่อมกับบัญชีนี้')}</p>
-    <div style="display:grid;gap:10px;text-align:left;margin-top:14px"><label class="note">${T('ชื่อตัวละคร')}<input id="reqChar" list="rosterList" autocomplete="off" placeholder="${T('พิมพ์ชื่อตัวละคร')}" style="width:100%;margin-top:4px"></label><datalist id="rosterList">${roster.map(r=>`<option value="${esc(r.n)}">${esc(r.c)}</option>`).join('')}</datalist></div>
-    <div class="row"><button class="pri" id="reqBtn">${T('เชื่อมตัวละคร')}</button>${out}</div><p class="note" id="reqMsg"></p><p class="note">${T('1 บัญชีเชื่อมได้ 1 ตัวละคร · ถ้าชื่อคุณถูกคนอื่นเชื่อมไปแล้ว ติดต่อหัวหน้ากิลด์')}</p>`}
+    h=`${head}<div class="gsteps"><span class="ok">✅ 1. ${T('ล็อกอินแล้ว')} · Signed in</span><span class="now">👉 2. ${T('เลือกตัวละครของคุณ')} · Pick your character</span></div>
+    <p>${T('สวัสดี')} <b>${esc(user.displayName||user.email)}</b> 👋<br>${T('พิมพ์ชื่อตัวละครในเกม แล้วแตะชื่อของคุณ — ทำครั้งเดียวจบ')}<br><span class="note">Type your in-game name and tap it — one time only.</span></p>
+    <input id="reqQ" autocomplete="off" autocapitalize="off" placeholder="🔍 ${T('พิมพ์ชื่อตัวละคร')} · Your character name" value="${esc(reqQ)}" style="width:100%;font-size:17px;padding:12px 14px;margin-top:6px">
+    <div id="reqList" class="reqlist">${reqListHTML()}</div>
+    ${reqSel?`<div class="reqok"><div>${T('ตัวละครของคุณคือ')} · Is this you?</div><b>${esc(reqSel)}</b><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="reqBtn">✅ ${T('ใช่ ฉันเอง')} · Yes, that's me</button><button class="ghost" id="reqBack">${T('ไม่ใช่')} · No</button></div></div>`:''}
+    <input id="reqChar" type="hidden" value="${esc(reqSel||'')}"><p class="note" id="reqMsg"></p>
+    <div class="row">${out}</div><p class="note">${T('1 บัญชีเชื่อมได้ 1 ตัวละคร · ถ้าชื่อคุณถูกคนอื่นเชื่อมไปแล้ว ติดต่อหัวหน้ากิลด์')}</p>`}
   else if(gate==='pending')h=`${head}<p>${T('เชื่อมตัวละครแล้ว')}: <b>${esc(myReq&&myReq.char)}</b></p><p>${T('รอเปิดสิทธิ์ — ระบบจะเปิดให้อัตโนมัติเมื่อหัวหน้าหรือรองหัวหน้าออนไลน์')}</p><div class="row"><button class="sm" id="reqCancel">${T('เปลี่ยนตัวละคร')}</button>${out}</div>`;
   else if(gate==='left')h=`${head}<p>⛔ ${T('สิทธิ์เข้าดูถูกระงับ')}</p><p>${T('ชื่อตัวละครไม่อยู่ในรายชื่อกิลด์ล่าสุด หรือออกจาก Discord ของกิลด์แล้ว — ติดต่อหัวหน้ากิลด์ถ้าคิดว่าผิดพลาด')}</p><div class="row">${out}</div>`;
   else if(gate==='rejected')h=`${head}<p>${T('บัญชีนี้ถูกปฏิเสธการเข้าดู')}</p><p>${T('ติดต่อหัวหน้ากิลด์ถ้าคิดว่าผิดพลาด')}</p><div class="row">${out}</div>`;
