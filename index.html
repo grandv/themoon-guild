@@ -398,6 +398,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 .reqi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px;cursor:pointer;min-height:48px}
 .reqi span{font-size:13px;color:var(--mute)}.reqi.on{border:2px solid var(--acc);background:var(--accbg)}
 .reqok{margin:12px 0;padding:14px;border-radius:14px;border:2px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card));text-align:center}.reqok b{display:block;font-size:22px;margin-top:4px}
+.purgebox{margin:12px 0;border-width:2px}
 .langsel{min-height:34px;padding:4px 8px;font-size:13.5px;border-radius:9px}
 #sortSel{display:none}
 @media(max-width:700px){
@@ -2204,9 +2205,22 @@ function pbPlace(c,to,from){/* to/from: {r,i,j} ; c: char name (from roster) */
   if(tp.m.every(Boolean))tp.lock=true;
   pbSave(k,d)}
 function pbRemove(at){const k=pbKey,d=pbDoc(k),p=pbList(k,d,at.r)[at.i];if(p.lock){say(T('ปาร์ตี้นี้ล็อคอยู่ — กด 🔓 ก่อนเปลี่ยน'));return}p.m[at.j]='';pbSave(k,d)}
-function pbPurge(k,d){/* remove members who left the guild, even from locked parties; keep their seat open */
-  let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)){n++;if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
+function pbPurge(k,d,out){/* remove members who left the guild, even from locked parties; keep their seat open */
+  let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
+function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));
+  if(isGL(k)){balancedFill(d.parties,pool);const left=pool.filter(c=>!d.parties.some(p=>p.m.includes(c)));balancedFill(d.down,left)}else balancedFill(d.parties,pool);pbRelock(k,d);return gone}
+/* after a roster CSV upload: drop leavers from every party board + Polarity teams, refill, and report */
+async function autoPurgeAfterUpload(maxTs){if(!stfx())return;const t0=Date.now();
+  while(!(model&&model.L&&model.L.ts>=maxTs)){if(Date.now()-t0>20000)return;await new Promise(r=>setTimeout(r,500))}
+  if(model.L.ts!==maxTs&&model.L.ts>maxTs)return;/* uploaded an older file: don't touch */
+  const out=new Set();let changed=[];const aq=aucQ.filter(q=>q.char&&!pInfo(q.char));
+  for(const k of ['gl_tue','gl_thu','siege']){const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))continue;const g=pbAutoFill(k,d,out);if(g){await pbSave(k,d);changed.push(k)}}
+  let pzOut=[],pzIn=0;if(pzData&&PZT.some(t=>(pzData.teams||{})[t]&&pzData.teams[t].m.length)){const pl=pzPlan();if(pl.out.length){pzOut=pl.out.map(x=>x.n);pzIn=pl.put.length;pl.out.forEach(x=>out.add(x.n));await pzSave(pzApply(pl))}}
+  if(aq.length){try{await Promise.all(aq.map(q=>FB.db.doc('auction_queue/'+q.id).delete()));aq.forEach(q=>out.add(q.char))}catch(e){ferr(e)}}
+  const L=[...out];if(!L.length){say(T('รายชื่อปาร์ตี้และคิวประมูลตรงกับกิลด์แล้ว'));return}
+  const box=document.createElement('div');box.className='warnbox purgebox';box.innerHTML=`<b>🚪 ${T('มีคนออกจากกิลด์')} ${L.length} ${T('คน — ลบออกจากปาร์ตี้และคิวประมูลแล้ว')} · ${L.length} left the guild, removed from parties &amp; auction queue</b><div style="margin:6px 0">${L.map(n=>`<span class="tag">${esc(n)}</span>`).join(' ')}</div><div class="note">${T('ที่นั่งของคนที่ออกถูกเติมด้วยสมาชิกใหม่แล้ว (ปาร์ตี้ที่ล็อกยังล็อกอยู่)')}${pzOut.length?` · Polarity: −${pzOut.length} / +${pzIn}`:''}${aq.length?` · ${T('คิวประมูล')}: −${aq.length}`:''}</div><button class="sm ghost" onclick="this.parentNode.remove()">${T('ปิด')}</button>`;
+  const m=document.querySelector('main');if(m)m.prepend(box);window.scrollTo({top:0,behavior:'smooth'})}
 function balancedFill(parties,pool){/* pool: chars sorted by priority; fill empty slots of unlocked parties: tanks & heals first, spread */
   const has=(p,r)=>p.m.some(c=>c&&roleC(c)===r),open=()=>parties.filter(p=>!p.lock&&p.m.some(x=>!x));
   const put=(c,want)=>{const O=open().filter(p=>!want||!has(p,want));if(!O.length)return false;O.sort((a,b)=>a.m.filter(Boolean).length-b.m.filter(Boolean).length);const p=O[0];p.m[p.m.indexOf('')]=c;return true};
@@ -2362,9 +2376,7 @@ function pbAction(t){
     else if(a==='add'){L.push(emptyParty());pbSave(k,d)}
     else if(a==='del'){const p=L[L.length-1];if(!p)return true;if(p.lock||p.m.some(Boolean)){say(T('ปาร์ตี้สุดท้ายยังมีคนอยู่ — เอาออกก่อน'));return true}L.pop();pbSave(k,d)}
     else if(a==='filldown'&&isGL(k)){const gone=pbPurge(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));const free=d.down.reduce((a,p)=>a+(p.lock?0:p.m.filter(x=>!x).length),0);balancedFill(d.down,pool.slice(0,free));pbRelock(k,d);pbSave(k,d);pbGLRoom='down';say(`⬇ ${Math.min(pool.length,free)} คน → ห้องล่าง · Lower room`+(gone?` · ${T('เอาคนออกจากกิลด์ออก')} ${gone}`:''))}
-    else if(a==='fill'){const gone=pbPurge(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));
-      if(isGL(k)){balancedFill(d.parties,pool);const left=pool.filter(c=>!d.parties.some(p=>p.m.includes(c)));balancedFill(d.down,left)}else balancedFill(d.parties,pool);
-      pbRelock(k,d);pbSave(k,d);say(`${T('อัปเดตแล้ว')} — ${T('เอาคนออกจากกิลด์ออก')} ${gone} · ${T('เติมคนใหม่')} ✅ · ${T('ปาร์ตี้ที่ครบ 5 คนถูกล็อคอัตโนมัติ')}`)}
+    else if(a==='fill'){const gone=pbAutoFill(k,d);pbSave(k,d);say(`${T('อัปเดตแล้ว')} — ${T('เอาคนออกจากกิลด์ออก')} ${gone} · ${T('เติมคนใหม่')} ✅ · ${T('ปาร์ตี้ที่ครบ 5 คนถูกล็อคอัตโนมัติ')}`)}
     else if(a==='clear'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยันล้าง');return true}pbRooms(k,d).filter(([r])=>!isGL(k)||r===pbGLRoom).forEach(([,P])=>P.forEach(p=>{if(!p.lock)p.m=Array(PSIZE).fill('')}));pbSave(k,d)}
     else if(a==='copytue'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยัน (จะแทนที่ของเดิม)');return true}const s=pbDoc('gl_tue');pbSave(k,{parties:s.parties.map(p=>({...p,id:uid()})),down:s.down.map(p=>({...p,id:uid()}))})}
     else if(a==='newweek'){if(!model){say(T('ยังไม่มีข้อมูลสมาชิก'));return true}if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยันจัดรอบใหม่');return true}pbSave('polar',polarNewWeek());say(T('จัดรอบสัปดาห์นี้แล้ว — ปรับเพิ่มได้ด้วยการลากวาง'))}
@@ -2589,7 +2601,7 @@ $('save').onclick=async()=>{
   if(!pend.length)return;if(!canWrite()){say('ต้องเข้าสู่ระบบก่อนอัปโหลด');return}
   for(const p of pend)if(!p.when||isNaN(new Date(p.when).getTime())){say('ใส่วันเวลาให้ครบทุกไฟล์');return}
   const list=pend.map(p=>({id:p.when.replace(/[-:T]/g,'').slice(0,12),ts:new Date(p.when).getTime(),file:p.file,rows:p.rows}));
-  $('save').disabled=true;try{await saveSnaps(list);say(`บันทึก ${list.length} ไฟล์แล้ว`);pend=[];renderPend()}catch(e){}$('save').disabled=false;
+  $('save').disabled=true;try{await saveSnaps(list);say(`บันทึก ${list.length} ไฟล์แล้ว`);pend=[];renderPend();autoPurgeAfterUpload(Math.max(...list.map(x=>x.ts)))}catch(e){}$('save').disabled=false;
 };
 
 /* ---------- start ---------- */
