@@ -399,6 +399,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 .reqi span{font-size:13px;color:var(--mute)}.reqi.on{border:2px solid var(--acc);background:var(--accbg)}
 .reqok{margin:12px 0;padding:14px;border-radius:14px;border:2px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card));text-align:center}.reqok b{display:block;font-size:22px;margin-top:4px}
 .purgebox{margin:12px 0;border-width:2px}
+.subtag{background:color-mix(in srgb,#38bdf8 20%,transparent);color:#7dd3fc;font-size:11px}
 .langsel{min-height:34px;padding:4px 8px;font-size:13.5px;border-radius:9px}
 #sortSel{display:none}
 @media(max-width:700px){
@@ -1843,7 +1844,7 @@ function startData(){
   if(role==='owner'||role==='officer')dataUnsubs.push(db.doc('dcsec/hooks').onSnapshot(d=>{const x=d.exists?d.data():{};dcHooks.party=x.party||'';dcHooks.auction=x.auction||'';renderDc();renderParty()},()=>{}));
   if(role==='owner'||role==='officer'){setTimeout(()=>{loadLinks();importBotLeaves();syncBot(true)},5000);const iv=setInterval(()=>{if(!dataOn)return clearInterval(iv);importBotLeaves();loadLinks()},5*60e3)}else setTimeout(loadLinks,5000);
   dataUnsubs.push(db.collection('auction_queue').onSnapshot(q=>{aucQ=q.docs.map(d=>({...d.data(),id:d.id}));rulesOld.q=false;renderAuction()},()=>{rulesOld.q=true;renderAuction()}));
-  dataUnsubs.push(db.collection('leaves').onSnapshot(q=>{leaves=q.docs.map(d=>({...d.data(),id:d.id}));rulesOld.l=false;
+  dataUnsubs.push(db.collection('leaves').onSnapshot(q=>{leaves=q.docs.map(d=>({...d.data(),id:d.id}));rulesOld.l=false;pbSubSyncAll();
     if(stfx())leaves.filter(l=>l.reason).forEach(l=>{db.doc('leave_notes/'+l.id).set({reason:l.reason,email:l.email||'',char:l.char,ts:l.ts||Date.now()}).then(()=>db.doc('leaves/'+l.id).set({...Object.fromEntries(Object.entries(l).filter(([k])=>k!=='reason'&&k!=='id'))})).catch(()=>{})});
     rerLeave()},()=>{rulesOld.l=true;rerLeave()}));
   if(role==='owner'||role==='officer')dataUnsubs.push(db.collection('leave_notes').onSnapshot(q=>{leaveNotes={};q.docs.forEach(d=>leaveNotes[d.id]=d.data().reason);renderParty()},()=>{}));
@@ -2205,6 +2206,24 @@ function pbPlace(c,to,from){/* to/from: {r,i,j} ; c: char name (from roster) */
   if(tp.m.every(Boolean))tp.lock=true;
   pbSave(k,d)}
 function pbRemove(at){const k=pbKey,d=pbDoc(k),p=pbList(k,d,at.r)[at.i];if(p.lock){say(T('ปาร์ตี้นี้ล็อคอยู่ — กด 🔓 ก่อนเปลี่ยน'));return}p.m[at.j]='';pbSave(k,d)}
+/* ---- auto substitutes for members on leave (per round; restored automatically) ---- */
+function pbSubPlan(k,d){if(!model||k==='polar')return false;const wk=nextOcc(k);let ch=false;const R=Object.fromEntries(pbRooms(k,d));
+  const at=x=>(R[x.r]&&R[x.r][x.i]&&R[x.r][x.i].m)||null;
+  let L=(d.subs&&d.subs.list)||[];
+  /* restore: other week, or leave cancelled, or leaver left guild */
+  const keep=[];L.forEach(x=>{const stale=d.subs.week!==wk||!onLeave(x.orig,k)||!pInfo(x.orig);if(!stale){keep.push(x);return}
+    const M=at(x);if(M&&canon(M[x.j]||'')===canon(x.sub)){M[x.j]=pInfo(x.orig)?x.orig:''}
+    if(x.from){const F=at(x.from);if(F&&!F[x.from.j])F[x.from.j]=x.sub}ch=true});
+  L=keep;
+  const inSeat=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));
+  const free=[...model.P].filter(p=>!inSeat.has(canon(p.name))&&!onLeave(p.name,k)).sort((a,b)=>b.gear-a.gear).map(p=>p.name);
+  const pick=(role,fromDown)=>{if(fromDown&&isGL(k)){const C=[];(d.down||[]).forEach((p,i)=>p.m.forEach((c,j)=>{if(c&&pInfo(c)&&!onLeave(c,k))C.push({c,i,j})}));C.sort((a,b)=>(roleC(b.c)===role)-(roleC(a.c)===role)||(pInfo(b.c).gear-pInfo(a.c).gear));if(C.length){const x=C[0];d.down[x.i].m[x.j]='';return {c:x.c,from:{r:'down',i:x.i,j:x.j}}}}
+    let ix=free.findIndex(c=>roleC(c)===role);if(ix<0)ix=0;if(!free.length)return null;return {c:free.splice(ix,1)[0],from:null}};
+  pbRooms(k,d).forEach(([r,P])=>P.forEach((p,i)=>p.m.forEach((c,j)=>{if(!c||!onLeave(c,k)||L.some(x=>x.r===r&&x.i===i&&x.j===j))return;
+    const s=pick(roleC(c),r==='main');if(!s)return;p.m[j]=s.c;L.push({r,i,j,orig:c,sub:s.c,from:s.from});ch=true})));
+  if(ch||(d.subs&&d.subs.week!==wk)){d.subs={week:wk,list:L};ch=true}return ch}
+let pbSubT=null;function pbSubSyncAll(){if(!stfx()||!model)return;clearTimeout(pbSubT);pbSubT=setTimeout(()=>{['gl_tue','gl_thu','siege'].forEach(k=>{if(!pbData[k])return;const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))return;if(pbSubPlan(k,d))pbSave(k,d,true)})},2500)}
+const pbSubOf=(d,r,i,j,c)=>((d.subs&&d.subs.list)||[]).find(x=>x.r===r&&x.i===i&&x.j===j&&canon(x.sub)===canon(c));
 function pbPurge(k,d,out){/* remove members who left the guild, even from locked parties; keep their seat open */
   let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
@@ -2276,7 +2295,7 @@ function pbSpot(c){const k=pbKey,d=pbDoc(k),w=pbWhere(d,k,c);if(!w)return;
 function pbUnspot(){document.body.classList.remove('pbspot');document.querySelectorAll('.spotme').forEach(x=>x.classList.remove('spotme'))}
 document.addEventListener('input',e=>{if(e.target.id==='pbFQ'){pbFQ=e.target.value;const r=$('pbFRes');if(r)r.innerHTML=pbFindRes(pbKey,pbDoc(pbKey))}});
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-pbgo]');if(g){e.preventDefault();e.stopPropagation();pbSpot(g.dataset.pbgo);return}if(document.body.classList.contains('pbspot')&&!e.target.closest('#pbFind'))pbUnspot()},true);
-function renderParty(){try{syncBot()}catch(e){}
+function renderParty(){if(stfx())pbSubSyncAll();try{syncBot()}catch(e){}
   if(!$('pbBoard'))return;
   if(!isCloud()){$('pbBoard').innerHTML=`<p class="note">${T('ใช้ได้เมื่อเชื่อมฐานข้อมูล')}</p>`;return}
   const staff=stfx(),k=pbKey,d=pbDoc(k),me=myChar(),def=PBDEF[k];
@@ -2308,7 +2327,7 @@ function renderParty(){try{syncBot()}catch(e){}
     return `<div class="pbp ${p.lock?'lock':''} ${isMe?'mine':''} ${p.col?'pcol':''}" ${p.col?`style="--pc:${p.col}"`:''}><div class="pbph">${isEd?`<input class="pbname" data-r="${r}" data-i="${i}" value="${esc(p.name||'')}" placeholder="${esc(T('ปาร์ตี้')+' '+(i+1))}" maxlength="24">`:`<b ${staff?`class="pbnm" data-pb="ren" data-r="${r}" data-i="${i}" title="${T('กดเพื่อเปลี่ยนชื่อ')}"`:''}>${esc(pName(p,i))}${staff?' <span class="pbpen">✏️</span>':''}</b>`}<span class="note">${L.length}/${PSIZE}${avg?' · '+fmt(avg):''}</span>${staff?`<button class="sm ghost pblk" data-pb="color" data-r="${r}" data-i="${i}" title="${T('เปลี่ยนสีปาร์ตี้')}">🎨</button><button class="sm ghost pblk" data-pb="lock" data-r="${r}" data-i="${i}" title="${p.lock?T('ปลดล็อค'):T('ล็อคปาร์ตี้')}">${p.lock?'🔒':'🔓'}</button>`:(p.lock?'<span title="locked">🔒</span>':'')}</div>
       ${isCol?`<div class="pbsw">${PCOLS.map(c=>`<button class="sw ${p.col===c?'on':''}" style="background:${c}" data-pbcol="${c}" data-r="${r}" data-i="${i}" aria-label="${c}"></button>`).join('')}<button class="sw none" data-pbcol="" data-r="${r}" data-i="${i}" title="${T('ไม่ใส่สี')}">✕</button></div>`:''}
       ${warn.length?`<div class="why noc">⚠ ${warn.join(' · ')}</div>`:''}
-      <ul>${p.m.map((c,j)=>{const pi=c&&pInfo(c),gone=c&&!pi,lv=c&&onLeave(c,k);return c?`<li class="pbs full ${canon(c)===canon(me||'')?'me':''} ${gone?'gone':''} ${lv?'leave':''} ${pbAtt&&staff?(pbAbs.has(canon(c))?'attabs':'attpres'):''}" ${pbAtt&&staff?`data-attc="${esc(canon(c))}"`:''} style="--cc:${pi?clsCol(pi.cls):'#7b8094'}" title="${esc(c)}${pi?' · '+esc(pi.cls)+' · Gear '+fmt(pi.gear):''}" data-slot="${r}|${i}|${j}" ${staff&&!p.lock?`data-drag="${esc(c)}"`:''}>${pi?ico(pi.cls,24):'⚠️'}<span class="grow nm"><b>${esc(c)}</b>${gone?` <span class="noc">${T('ไม่อยู่ในกิลแล้ว')}</span>`:''}${lv?` <span class="tag t-new">${T('ลา')}</span>`:''}${pi?`<small class="pbsub">${esc(pi.cls)} · ${kfmt(pi.gear)}</small>`:''}</span>${staff&&!p.lock?`<button class="sm ghost x" data-pb="rm" data-r="${r}" data-i="${i}" data-j="${j}" aria-label="remove">×</button>`:''}</li>`
+      <ul>${p.m.map((c,j)=>{const pi=c&&pInfo(c),gone=c&&!pi,lv=c&&onLeave(c,k);return c?`<li class="pbs full ${canon(c)===canon(me||'')?'me':''} ${gone?'gone':''} ${lv?'leave':''} ${pbAtt&&staff?(pbAbs.has(canon(c))?'attabs':'attpres'):''}" ${pbAtt&&staff?`data-attc="${esc(canon(c))}"`:''} style="--cc:${pi?clsCol(pi.cls):'#7b8094'}" title="${esc(c)}${pi?' · '+esc(pi.cls)+' · Gear '+fmt(pi.gear):''}" data-slot="${r}|${i}|${j}" ${staff&&!p.lock?`data-drag="${esc(c)}"`:''}>${pi?ico(pi.cls,24):'⚠️'}<span class="grow nm"><b>${esc(c)}</b>${gone?` <span class="noc">${T('ไม่อยู่ในกิลแล้ว')}</span>`:''}${lv?` <span class="tag t-new">${T('ลา')}</span>`:''}${(()=>{const x=pbSubOf(d,r,i,j,c);return x?` <span class="tag subtag">🔁 ${T('แทน')} ${esc(x.orig)}</span>`:''})()}${pi?`<small class="pbsub">${esc(pi.cls)} · ${kfmt(pi.gear)}</small>`:''}</span>${staff&&!p.lock?`<button class="sm ghost x" data-pb="rm" data-r="${r}" data-i="${i}" data-j="${j}" aria-label="remove">×</button>`:''}</li>`
         :`<li class="pbs empty" data-slot="${r}|${i}|${j}">${staff&&!p.lock?T('ลากชื่อมาวาง'):'—'}</li>`}).join('')}</ul></div>`};
   const vis=P=>staff?P.map((p,i)=>[p,i]):P.map((p,i)=>[p,i]).filter(([p])=>p.m.some(Boolean));
   const room=(r,P,title)=>`${title?`<div class="pbroom"><h3>${title}</h3>${staff?`<button class="sm ghost" data-pb="add" data-r="${r}">＋ ${T('ปาร์ตี้')}</button>`:''}</div>`:''}<div class="pbgrid">${vis(P).map(([p,i])=>card(r,p,i)).join('')||(staff?'':`<p class="note">${T('หัวหน้ายังไม่ได้จัดปาร์ตี้')}</p>`)}</div>`;
