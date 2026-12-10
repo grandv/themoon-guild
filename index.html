@@ -399,6 +399,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 .reqi span{font-size:13px;color:var(--mute)}.reqi.on{border:2px solid var(--acc);background:var(--accbg)}
 .reqok{margin:12px 0;padding:14px;border-radius:14px;border:2px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card));text-align:center}.reqok b{display:block;font-size:22px;margin-top:4px}
 .purgebox{margin:12px 0;border-width:2px}
+.odcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}@media(max-width:800px){.odcols{grid-template-columns:1fr}}.odcols h3{font-size:15px;margin:4px 0}.odcols .list{max-height:520px;overflow:auto}.odr.cut{background:color-mix(in srgb,var(--bad,#e05d5d) 7%,transparent)}
 .subtag{background:color-mix(in srgb,#38bdf8 20%,transparent);color:#7dd3fc;font-size:11px}
 .langsel{min-height:34px;padding:4px 8px;font-size:13.5px;border-radius:9px}
 #sortSel{display:none}
@@ -516,6 +517,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 
 <section id="classes" class="g2">
   <div class="card"><div class="head"><h2>แยกตามอาชีพ</h2><span class="note">แถบ = <b class="up">Active</b> · <b style="color:var(--warn)">เฝ้าระวัง</b> · <b class="dn">เสี่ยงเตะ</b> · ขวา = Gear เฉลี่ย</span></div><div id="classList"></div></div>
+  <div class="card riskonly" id="odinCard" style="grid-column:1/-1"><div class="head"><h2>✂️ คัดออกชั่วคราว (Odin)</h2><span class="note">เรียงคนที่ทำกิจกรรมน้อยที่สุดขึ้นก่อน</span></div><div id="odin"></div></div>
   <div class="card riskonly"><div class="head"><h2>รายชื่อเสี่ยงเตะ <span class="note" id="kickN"></span></h2>
     <div class="row"><button class="sm" id="copyKick">คัดลอกข้อความ</button><button class="sm" id="imgKick">บันทึกเป็นรูป</button></div></div>
     <ul class="list" id="kick"></ul><p class="note" id="copied"></p></div>
@@ -1507,7 +1509,32 @@ function slowMsg(n){const p=model.P.find(x=>x.name===n);if(!p)return '';return `
 let kickEd=null;
 function kickMsg(p){const en=x=>{const L0=LANG;try{LANG='en';return T(x)}finally{LANG=L0}};
   return `สวัสดี ${p.name} 🌙\n\nทางหัวหน้ากิล TheMoon ต้องขอแจ้งว่า ช่วงนี้ทางกิลจำเป็นต้องขอเชิญคุณออกจากกิลก่อน เนื่องจาก:\n${p.why.map(w=>'• '+w).join('\n')}\n\nขอบคุณมากที่ร่วมเดินทางกับ TheMoon ที่ผ่านมา 🙏 ถ้ามีเหตุผลหรือข้อสงสัย ทักหาหัวหน้ากิลได้โดยตรงภายใน 2 วัน (ข้อความนี้ส่งจากบอท ตอบกลับไม่ได้)\n\n────────\nHi ${p.name} 🌙\n\nThe TheMoon leaders would like to let you know that we need to ask you to leave the guild for now, because:\n${p.why.map(w=>'• '+en(w)).join('\n')}\n\nThank you for your time with TheMoon 🙏 If you have a reason or any questions, please message a guild leader directly within 2 days (this message is from a bot and can't receive replies).`}
-function renderKick(){
+/* ---- temporary cut list (e.g. Odin event roster) ---- */
+let odinN=null,odinNew=false,odinKeep=new Set(),odinAdd=new Set();
+function odinScore(p){const W=(p.weeks||[]).slice(0,4).map(x=>x[1]);const avg=W.length?W.reduce((a,b)=>a+b,0)/W.length:0;return avg}
+function odinCalc(){const P=model.P.filter(p=>!p.ex&&!/master|leader|vice|officer|หัวหน้า|รอง/i.test(p.rank||''));const days=p=>Math.max(0,Math.round((model.L.ts-p.joinTs)/DAY));
+  const R=P.map(p=>({p,avg:odinScore(p),days:days(p)})).sort((a,b)=>a.avg-b.avg||(b.p.away||0)-(a.p.away||0)||a.p.gear-b.p.gear);
+  const n=odinN==null?Math.floor(P.length/2):odinN;
+  const pool=R.filter(x=>!odinKeep.has(x.p.name)&&(odinNew||!x.p.isNew||odinAdd.has(x.p.name)));
+  const cut=pool.slice(0,n),cs=new Set(cut.map(x=>x.p.name));
+  return {R,n,cut,news:R.filter(x=>x.p.isNew&&!cs.has(x.p.name)),keep:R.filter(x=>!cs.has(x.p.name)),total:P.length}}
+function renderOdin(){const el=$('odin');if(!el||!model)return;const o=odinCalc();const saved=meta.odin;
+  const row=(x,on)=>`<li class="odr ${on?'cut':''}">${ico(x.p.cls,24)}<div class="grow"><b>${esc(x.p.name)}</b>${x.p.isNew?` <span class="tag t-new">${T('ใหม่')} ${x.days} ${T('วัน')}</span>`:''} <span class="note">${esc(x.p.cls)} · ${kfmt(x.p.gear)}</span><div class="why">${T('กิจกรรมเฉลี่ย')} <b>${Math.round(x.avg)}</b>/${T('สัปดาห์')} · ${T('อยู่กิล')} ${x.days} ${T('วัน')}${x.p.away!=null&&x.p.away>=2?` · ${T('ไม่ออนไลน์')} ${Math.floor(x.p.away)} ${T('วัน')}`:''}</div></div>${on?`<button class="sm ghost" data-odk="${esc(x.p.name)}">↩ ${T('เก็บไว้')}</button>`:x.p.isNew&&!odinNew?`<button class="sm ghost" data-oda="${esc(x.p.name)}">✂️ ${T('เอาออก')}</button>`:''}</li>`;
+  el.innerHTML=`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label>${T('ต้องเอาออก')} <input id="odinN" type="number" min="0" max="${o.total}" value="${o.n}" style="width:80px"> / ${o.total} ${T('คน')}</label>
+    <label><input type="checkbox" id="odinNew" ${odinNew?'checked':''}> ${T('รวมคนใหม่ด้วย')} (${T('เข้ามาไม่ถึง')} ${S.grace} ${T('วัน')})</label>
+    <button class="pri sm" id="odinCopy">📋 ${T('คัดลอกรายชื่อ')}</button><button class="sm" id="odinSave">💾 ${T('บันทึกรายชื่อไว้เชิญกลับ')}</button></div>
+    <p class="note">${T('คะแนน = แต้มกิจกรรมเฉลี่ย 4 สัปดาห์ล่าสุด · คนใหม่ไม่ถูกเลือกอัตโนมัติ (ยังมีแต้มน้อยเพราะเพิ่งเข้า) · คนที่ยกเว้นไว้ไม่ถูกเลือก')}</p>
+    <div class="odcols"><div><h3>✂️ ${T('ออกชั่วคราว')} (${o.cut.length})</h3><ul class="list">${o.cut.map(x=>row(x,true)).join('')||'<li class="note">—</li>'}</ul></div>
+    <div><h3>🆕 ${T('คนใหม่ — เก็บไว้')} (${o.news.length})</h3><ul class="list">${o.news.map(x=>row(x,false)).join('')||'<li class="note">—</li>'}</ul></div></div>
+    ${saved&&saved.list?`<div class="warnbox" style="margin-top:10px"><b>💾 ${T('รายชื่อที่บันทึกไว้')} ${saved.list.length} ${T('คน')}</b> · ${dtTh(saved.at)}<div class="note">${T('ระหว่างนี้ระบบจะไม่ลบคนในรายชื่อนี้ออกจากปาร์ตี้/คิวประมูลตอนอัปโหลด CSV')} · ${T('เชิญกลับแล้วกดล้างรายชื่อ')}</div><div style="margin:6px 0">${saved.list.map(n=>`<span class="tag">${esc(n)}</span>`).join(' ')}</div><button class="sm" id="odinCopy2">📋 ${T('คัดลอกรายชื่อเชิญกลับ')}</button> <button class="sm ghost" id="odinClear">🧹 ${T('ล้างรายชื่อ (เชิญกลับครบแล้ว)')}</button></div>`:''}`}
+document.addEventListener('change',e=>{if(e.target.id==='odinN'){odinN=Math.max(0,+e.target.value||0);renderOdin()}if(e.target.id==='odinNew'){odinNew=e.target.checked;renderOdin()}});
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+  const k=t.closest('[data-odk]');if(k){odinKeep.add(k.dataset.odk);odinAdd.delete(k.dataset.odk);renderOdin();return}
+  const a=t.closest('[data-oda]');if(a){odinAdd.add(a.dataset.oda);odinKeep.delete(a.dataset.oda);renderOdin();return}
+  if(t.id==='odinCopy'||t.id==='odinCopy2'){const L=t.id==='odinCopy'?odinCalc().cut.map(x=>x.p.name):(meta.odin||{}).list||[];navigator.clipboard.writeText(L.map((n,i)=>`${i+1}. ${n}`).join('\n')).then(()=>say(`${T('คัดลอกแล้ว')} ${L.length} ${T('คน')}`),()=>say(T('คัดลอกไม่ได้ในหน้านี้')));return}
+  if(t.id==='odinSave'){meta.odin={at:Date.now(),list:odinCalc().cut.map(x=>x.p.name)};saveMeta();renderOdin();say(T('บันทึกแล้ว'));return}
+  if(t.id==='odinClear'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent=T('กดอีกครั้งเพื่อยืนยัน');return}meta.odin=null;saveMeta();renderOdin();return}});
+function renderKick(){renderOdin();
   const K=kickList();$('kickN').textContent=K.length?`(${K.length} คน)`:'';
   $('kick').innerHTML=K.length?K.map(p=>`<li class="k">${ico(p.cls,28)}<div class="grow"><button class="lnk" data-p="${esc(p.name)}">${esc(p.name)}</button>${tagsHtml(p)} <span class="note">${esc(p.cls)} · ${esc(p.rank)}</span><div class="why">${p.why.map(esc).join(' · ')}</div>${(meta.kickdm||{})[p.name]?`<div class="note">📨 ${T('ส่ง DM เชิญออกแล้ว')} ${dtTh((meta.kickdm||{})[p.name].slice(-1)[0])}</div>`:''}${kickEd===p.name?`<div class="kdm"><textarea id="kdmTxt" rows="12">${esc(kickMsg(p))}</textarea><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="pri sm" data-kdmsend="${esc(p.name)}">📨 ${T('ส่ง DM ทาง Discord')}</button><button class="sm ghost" data-kdmcancel="1">${T('ยกเลิก')}</button><span class="note">${T('แก้ข้อความได้ก่อนส่ง')}</span></div></div>`:''}</div>${isOff()&&linkOf(p.name)?`<button class="sm" data-kdm="${esc(p.name)}">📨 ${T('DM เชิญออก')}</button>`:''}<button class="sm ghost" data-kick="${esc(p.name)}">บันทึกเตะ</button></li>`).join(''):'<li><span class="note">ไม่มีใครเข้าเกณฑ์</span></li>';
 }
@@ -2225,7 +2252,7 @@ function pbSubPlan(k,d){if(!model||k==='polar')return false;const wk=nextOcc(k);
 let pbSubT=null;function pbSubSyncAll(){if(!stfx()||!model)return;clearTimeout(pbSubT);pbSubT=setTimeout(()=>{['gl_tue','gl_thu','siege'].forEach(k=>{if(!pbData[k])return;const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))return;if(pbSubPlan(k,d))pbSave(k,d,true)})},2500)}
 const pbSubOf=(d,r,i,j,c)=>((d.subs&&d.subs.list)||[]).find(x=>x.r===r&&x.i===i&&x.j===j&&canon(x.sub)===canon(c));
 function pbPurge(k,d,out){/* remove members who left the guild, even from locked parties; keep their seat open */
-  let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
+  const sk=new Set(((meta.odin||{}).list||[]).map(canon));let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)&&!sk.has(canon(c))){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
 function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));
   if(isGL(k)){balancedFill(d.parties,pool);const left=pool.filter(c=>!d.parties.some(p=>p.m.includes(c)));balancedFill(d.down,left)}else balancedFill(d.parties,pool);pbRelock(k,d);return gone}
@@ -2233,7 +2260,8 @@ function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);const inB=new Set(pbRoo
 async function autoPurgeAfterUpload(maxTs){if(!stfx())return;const t0=Date.now();
   while(!(model&&model.L&&model.L.ts>=maxTs)){if(Date.now()-t0>20000)return;await new Promise(r=>setTimeout(r,500))}
   if(model.L.ts!==maxTs&&model.L.ts>maxTs)return;/* uploaded an older file: don't touch */
-  const out=new Set();let changed=[];const aq=aucQ.filter(q=>q.char&&!pInfo(q.char));
+  const odinSkip=new Set(((meta.odin||{}).list||[]).map(canon));const pInfo0=pInfo;
+  const out=new Set();let changed=[];const aq=aucQ.filter(q=>q.char&&!pInfo(q.char)&&!odinSkip.has(canon(q.char)));
   for(const k of ['gl_tue','gl_thu','siege']){const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))continue;const g=pbAutoFill(k,d,out);if(g){await pbSave(k,d);changed.push(k)}}
   let pzOut=[],pzIn=0;if(pzData&&PZT.some(t=>(pzData.teams||{})[t]&&pzData.teams[t].m.length)){const pl=pzPlan();if(pl.out.length){pzOut=pl.out.map(x=>x.n);pzIn=pl.put.length;pl.out.forEach(x=>out.add(x.n));await pzSave(pzApply(pl))}}
   if(aq.length){try{await Promise.all(aq.map(q=>FB.db.doc('auction_queue/'+q.id).delete()));aq.forEach(q=>out.add(q.char))}catch(e){ferr(e)}}
@@ -2838,7 +2866,7 @@ function pzPlan(){const d=pzDoc();
   /* 1) re-match renamed names first */
   PZT.forEach(x=>{d.teams[x].m=d.teams[x].m.map(v=>{if(pInfo(v))return v;const r=pzResolve(v);return pInfo(r)?r:v});const seen=new Set();d.teams[x].m=d.teams[x].m.filter(v=>{const k=canon(v);if(seen.has(k))return false;seen.add(k);return true})});
   /* 2) who left the guild */
-  const out=[],slots={A:[],B:[],C:[]};PZT.forEach(t=>d.teams[t].m.forEach((n,i)=>{if(!pInfo(n)){out.push({t,n});slots[t].push(i)}}));
+  const out=[],slots={A:[],B:[],C:[]};const sk=new Set(((meta.odin||{}).list||[]).map(canon));PZT.forEach(t=>d.teams[t].m.forEach((n,i)=>{if(!pInfo(n)&&!sk.has(canon(n))){out.push({t,n});slots[t].push(i)}}));
   /* 3) who is in the guild but in no team (newest first) */
   const inT=new Set(PZT.flatMap(t=>d.teams[t].m.filter(n=>pInfo(n)).map(canon)));
   const add=model.P.filter(p=>!inT.has(canon(p.name))).sort((a,b)=>(b.joinTs||0)-(a.joinTs||0)||b.gear-a.gear);
