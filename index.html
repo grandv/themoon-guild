@@ -2998,7 +2998,7 @@ function renderAtt(){const box=$('attCard');if(!box)return;if(!isCloud()||!stfx(
   const cur=Object.values(P).filter(p=>p.cur),tp=cur.reduce((a,p)=>a+p.pres,0),ta=cur.reduce((a,p)=>a+p.abs,0),avg=tp+ta?Math.round(tp/(tp+ta)*100):0,abs2=cur.filter(p=>p.abs>=2).length;
   const dd=s=>{const d=new Date(s+'T12:00:00');return `${d.getDate()}/${d.getMonth()+1}`};
   const sn=s=>T(ATT_SH[s.key]||s.key);
-  const sess=S.map(s=>{const pr=s.pres.length,ab=s.abs.filter(n=>!attLeave(n,s.key,s.date)).length,lv=s.abs.length-ab,t=pr+ab;return {s,pr,ab,lv,r:t?Math.round(pr/t*100):0}});
+  const sess=S.map(s=>{const A=[...s.abs],pr=[...s.pres].length,ab=A.filter(n=>!attLeave(n,s.key,s.date)).length,lv=A.length-ab,t=pr+ab;return {s,pr,ab,lv,r:t?Math.round(pr/t*100):0}});
   const pc=r=>r>=80?'var(--good)':r>=60?'var(--warn)':'var(--bad,#e05d5d)';
   const foc=document.activeElement&&document.activeElement.id==='attQ';
   box.innerHTML=`${mvHTML()}<div class="head" style="margin-top:14px"><div><h2 style="margin:0">📋 ${T('สรุปการเข้าร่วมกิจกรรม')}</h2><div class="note">${T('จากการเช็กชื่อในหน้าปาร์ตี้ + ไฟล์ผล Guild League · ลา = แจ้งลาไว้แล้ว (ไม่นับเป็นขาด)')}</div></div>
