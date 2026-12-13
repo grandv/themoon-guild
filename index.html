@@ -2949,7 +2949,12 @@ function pzPlan(){const d=pzDoc();
     const fits=t=>size(t)-cnt[t]+M.length<=POLCAP;const MK=new Set(M.map(canon));
     const av=new Set([...(b.avoid||[]).map(x=>canon(budRes(x)||x)),...buds().filter(o=>o.id!==b.id&&(o.avoid||[]).some(x=>MK.has(canon(budRes(x)||x)))).flatMap(o=>(o.m||[]).map(x=>canon(budRes(x)||x)))]);
     const clash=t=>d.teams[t].m.some(n=>av.has(canon(n))&&!MK.has(canon(n)));
-    let C=PZT.filter(t=>fits(t)&&!clash(t));if(!C.length)C=PZT.filter(fits);if(!C.length)C=PZT.slice();C.sort((a,b)=>(cnt[b]-cnt[a])||(vac[b]-vac[a])||(size(a)-size(b)));const t=C[0];
+    let C=PZT.filter(t=>fits(t)&&!clash(t));
+    if(!C.length){const NC=PZT.filter(t=>!clash(t)).sort((a,b)=>size(a)-size(b));
+      if(NC.length){const t=NC[0],src=PZT.slice().sort((a,b)=>cnt[b]-cnt[a])[0];const need=size(t)-cnt[t]+M.length-POLCAP;
+        const allB=new Set(buds().flatMap(o=>(o.m||[]).map(x=>canon(budRes(x)||x))));
+        if(need>0&&src!==t){const sw=d.teams[t].m.filter(n=>!allB.has(canon(n))&&!av.has(canon(n))).slice(-need);sw.forEach(n=>{d.teams[t].m=d.teams[t].m.filter(x=>x!==n);d.teams[src].m.push(n);mv.push({n,from:t,to:src,bud:'↔ '+T('สลับที่ให้')+' '+b.name})})}
+        C=[t]}else C=PZT.filter(fits)}if(!C.length)C=PZT.slice();C.sort((a,b)=>(cnt[b]-cnt[a])||(vac[b]-vac[a])||(size(a)-size(b)));const t=C[0];
     M.forEach(c=>{const f=teamOf(c);if(f===t)return;if(f){d.teams[f].m=d.teams[f].m.filter(n=>canon(n)!==canon(c));vac[f]++}d.teams[t].m.push(c);vac[t]=Math.max(0,vac[t]-1);mv.push({n:c,from:f||null,to:t,bud:b.name})})});
   /* 4) who is in the guild but in no team (newest first) */
   const inT=new Set(PZT.flatMap(t=>d.teams[t].m.map(canon)));
