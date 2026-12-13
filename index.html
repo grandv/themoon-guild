@@ -403,6 +403,8 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 .reqi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px;cursor:pointer;min-height:48px}
 .reqi span{font-size:13px;color:var(--mute)}.reqi.on{border:2px solid var(--acc);background:var(--accbg)}
 .reqok{margin:12px 0;padding:14px;border-radius:14px;border:2px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--card));text-align:center}.reqok b{display:block;font-size:22px;margin-top:4px}
+.budbox{margin-top:12px}.budbox summary{cursor:pointer;list-style:none}.budbox summary::before{content:'▸ '}.budbox[open] summary::before{content:'▾ '}
+.budg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}.budc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}.budc.ed textarea{width:100%;font-size:14px}.budtag{margin-left:4px}
 .purgebox{margin:12px 0;border-width:2px}
 .odcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}@media(max-width:800px){.odcols{grid-template-columns:1fr}}.odcols h3{font-size:15px;margin:4px 0}.odcols .list{max-height:520px;overflow:auto}.odr.cut{background:color-mix(in srgb,var(--bad,#e05d5d) 7%,transparent)}
 .subtag{background:color-mix(in srgb,#38bdf8 20%,transparent);color:#7dd3fc;font-size:11px}
@@ -607,6 +609,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
   <div class="evtabs" id="pbTab" role="tablist" translate="no"><button data-v="gl_tue" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันอังคาร · Tue</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="gl_thu" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันพฤหัส · Thu</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="siege" class="evc" style="--bg:url(ev_siege.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>ศึกชิงปราสาท</b><i>Siege War</i></span></button><button data-v="polar" class="evc" style="--bg:url(ev_polar.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>Polarity Zone</b><i>ศึกขาวดำ · Black &amp; White</i></span></button></div>
   <div class="card" id="pbHead" style="margin-top:12px"></div>
   <div class="card pbfind" id="pbFind" style="margin-top:12px"></div>
+  <div id="pbBud"></div>
   <div class="pbwrap" id="pbWrap"><aside class="pbroster card" id="pbRoster"></aside><div class="card" id="pbBoard"></div></div>
 </section>
 </main>
@@ -2263,7 +2266,48 @@ const pbSubOf=(d,r,i,j,c)=>((d.subs&&d.subs.list)||[]).find(x=>x.r===r&&x.i===i&
 function pbPurge(k,d,out){/* remove members who left the guild, even from locked parties; keep their seat open */
   const sk=new Set(((meta.odin||{}).list||[]).map(canon));let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)&&!sk.has(canon(c))){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
-function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));
+/* ---- buddy parties (fixed groups that always play together) ---- */
+const BUDACT=['gl_tue','gl_thu','siege'];
+const buds=()=>(meta.buddies||[]);
+function budParse(txt){return String(txt||'').split(/[\n,，、|]+|\s{2,}|\t/).flatMap(x=>{x=x.trim();return x?[x]:[]}).flatMap(x=>pInfo(x)||pInfo(pzResolve(x))?[x]:x.split(/\s+/)).filter(Boolean)}
+function budRes(n){const r=pzResolve(n);return pInfo(r)?r:(pInfo(n)?n:null)}
+function budOf(c){const k=canon(c);return buds().find(b=>(b.m||[]).some(x=>canon(budRes(x)||x)===k))}
+/* place each buddy group of event k together in one party (room follows normal power order) */
+function pbApplyBuddies(k,d){if(!model||!BUDACT.includes(k))return 0;const B=buds().filter(b=>(b.acts||BUDACT).includes(k));if(!B.length)return 0;
+  const R=Object.fromEntries(pbRooms(k,d));let moved=0;
+  const cap=isGL(k)?(d.parties||[]).length*PSIZE:0,G=[...model.P].filter(p=>!onLeave(p.name,k)).map(p=>p.gear).sort((a,b)=>b-a),thr=cap?G[Math.min(G.length,cap)-1]||0:0;
+  for(const b of B){const M=(b.m||[]).map(budRes).filter(Boolean).slice(0,PSIZE);if(!M.length)continue;const ks=new Set(M.map(canon));
+    /* already together? */
+    let home=null;pbRooms(k,d).forEach(([r,P])=>P.forEach((p,i)=>{const n=(p.m||[]).filter(c=>c&&ks.has(canon(c))).length;if(n===M.length)home={r,i}}));
+    if(home){const p=R[home.r][home.i];p.buddy=b.id;p.lock=true;if(!p.name)p.name=b.name;continue}
+    /* pull members out of wherever they are */
+    pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{let hit=0;p.m=(p.m||[]).map(c=>{if(c&&ks.has(canon(c))){hit=1;return ''}return c});if(hit&&p.lock&&!p.buddy){p._re=1;p.lock=false}if(p.buddy===b.id)delete p.buddy}));
+    const avg=M.reduce((a,c)=>a+((pInfo(c)||{}).gear||0),0)/M.length;
+    const order=isGL(k)?(avg>=thr?['main','down']:['down','main']):['main'];
+    let tgt=null;for(const r of order){const P=R[r]||[];const i=P.findIndex(p=>!p.lock&&!(p.m||[]).some(Boolean));if(i>=0){tgt={r,i};break}}
+    if(!tgt)for(const r of order){const P=R[r]||[];let best=-1,bn=99;P.forEach((p,i)=>{if(p.lock||p.buddy)return;const n=(p.m||[]).filter(Boolean).length;if(n<bn){bn=n;best=i}});if(best>=0){tgt={r,i:best};break}}
+    if(!tgt)continue;const p=R[tgt.r][tgt.i];p.m=[...M,...Array(PSIZE).fill('')].slice(0,PSIZE);p.buddy=b.id;p.lock=M.length>=PSIZE;p.name=b.name;moved++}
+  return moved}
+/* fill the open seats of incomplete buddy parties with the roles they lack */
+function pbBudTopUp(k,d,pool){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(!p.buddy)return;for(let j=0;j<PSIZE;j++){if(p.m[j])continue;const have=p.m.filter(Boolean).map(roleC);
+  const need=!have.includes('tank')?'tank':!have.includes('heal')?'heal':null;let ix=need?pool.findIndex(c=>roleC(c)===need):-1;if(ix<0)ix=0;if(!pool.length)return;p.m[j]=pool.splice(ix,1)[0]}p.lock=true}))}
+let budEd=null;
+function budHTML(k){if(!BUDACT.includes(k))return '';const B=buds(),staff=stfx();if(!B.length&&!staff)return '';
+  const chip=n=>{const r=budRes(n),pi=r&&pInfo(r);return `<span class="pzc ${pi?'':'bad'}">${pi?ico(pi.cls,16):'⚠️'}<b>${esc(r||n)}</b>${pi?'':` <span class="note">${T('ไม่พบชื่อ')}</span>`}${pi&&onLeave(r,k)?` <span class="tag t-new">${T('ลา')}</span>`:''}</span>`};
+  const card=b=>budEd===b.id?`<div class="budc ed"><input id="budName" value="${esc(b.name)}" placeholder="${T('ชื่อตี้')}"><textarea id="budTxt" rows="3" placeholder="${T('วางรายชื่อ 1-5 คน (เว้นวรรค/ขึ้นบรรทัดใหม่)')}">${esc((b.m||[]).join('\n'))}</textarea><div class="row" style="gap:6px;justify-content:flex-start">${BUDACT.map(a=>`<label class="note"><input type="checkbox" data-budact="${a}" ${(b.acts||BUDACT).includes(a)?'checked':''}> ${esc(PBDEF[a].n+' '+T(PBDEF[a].d))}</label>`).join('')}</div><div class="row" style="gap:6px;justify-content:flex-start"><button class="pri sm" data-bud="save" data-id="${b.id}">💾 ${T('บันทึก')}</button><button class="sm ghost" data-bud="cancel">${T('ยกเลิก')}</button><button class="sm ghost dz" data-bud="del" data-id="${b.id}">🗑 ${T('ลบตี้นี้')}</button></div></div>`
+    :`<div class="budc"><div class="row" style="justify-content:space-between"><b>👥 ${esc(b.name)}</b><span class="note">${(b.m||[]).length}/5${staff?` <button class="sm ghost" data-bud="edit" data-id="${b.id}">✏️</button>`:''}</span></div><div class="pzgrid">${(b.m||[]).map(chip).join('')}</div></div>`;
+  return `<details class="card budbox" ${budEd?'open':''}><summary><b>👥 ${T('ตี้ประจำ')} · Buddy parties (${B.length})</b> <span class="note">${T('จัดอยู่ปาร์ตี้เดียวกันเสมอ · ห้องตามลำดับพลังปกติ')}</span></summary>
+    <div class="budg">${B.map(card).join('')}${budEd==='new'?card({id:'new',name:'',m:[]}):''}</div>
+    ${staff?`<div class="row" style="gap:6px;justify-content:flex-start;margin-top:8px">${budEd?'':`<button class="sm" data-bud="new">➕ ${T('เพิ่มตี้ประจำ')}</button>`}<button class="pri sm" data-bud="apply">⚡ ${T('จัดตี้ประจำลงกระดานทุกกิจกรรม')}</button></div>`:''}</details>`}
+function budApplyAll(){let n=0;BUDACT.forEach(k=>{if(!pbData[k])return;const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))return;n+=pbAutoFill(k,d)>=0?1:0;pbSave(k,d)});say(`✅ ${T('จัดตี้ประจำแล้ว')} (${n} ${T('กิจกรรม')})`)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bud]');if(!b)return;const a=b.dataset.bud;
+  if(a==='new'){budEd='new';renderParty();return}if(a==='edit'){budEd=b.dataset.id;renderParty();return}if(a==='cancel'){budEd=null;renderParty();return}
+  if(a==='del'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=T('กดอีกครั้งเพื่อยืนยัน');return}meta.buddies=buds().filter(x=>x.id!==b.dataset.id);BUDACT.forEach(k=>{if(!pbData[k])return;const d=pbDoc(k);let ch=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p.buddy===b.dataset.id){delete p.buddy;ch=1}}));if(ch)pbSave(k,d,true)});budEd=null;saveMeta();renderParty();return}
+  if(a==='save'){const name=($('budName').value||'').trim()||T('ตี้ประจำ'),m=budParse($('budTxt').value).slice(0,5).map(x=>budRes(x)||x);const acts=[...document.querySelectorAll('[data-budact]')].filter(x=>x.checked).map(x=>x.dataset.budact);
+    const taken=new Set(buds().filter(x=>x.id!==b.dataset.id).flatMap(x=>(x.m||[]).map(c=>canon(budRes(c)||c))));const dup=m.filter(c=>taken.has(canon(c)));if(dup.length){say(`${T('ชื่อนี้อยู่ตี้ประจำอื่นแล้ว')}: ${dup.join(', ')}`);return}
+    let L=buds().slice();if(b.dataset.id==='new')L.push({id:'b'+Date.now().toString(36),name,m,acts});else L=L.map(x=>x.id===b.dataset.id?{...x,name,m,acts}:x);meta.buddies=L;budEd=null;saveMeta();renderParty();return}
+  if(a==='apply'){budApplyAll();return}});
+function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);pbApplyBuddies(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));pbBudTopUp(k,d,pool);
   if(isGL(k)){balancedFill(d.parties,pool);const left=pool.filter(c=>!d.parties.some(p=>p.m.includes(c)));balancedFill(d.down,left)}else balancedFill(d.parties,pool);pbRelock(k,d);return gone}
 /* after a roster CSV upload: drop leavers from every party board + Polarity teams, refill, and report */
 async function autoPurgeAfterUpload(maxTs){if(!stfx())return;const t0=Date.now();
@@ -2361,7 +2405,7 @@ function renderParty(){if(stfx())pbSubSyncAll();try{syncBot()}catch(e){}
   const card=(r,p,i)=>{const L=p.m.filter(Boolean),rs=L.map(roleC),avg=L.length?L.reduce((a,c)=>a+((pInfo(c)||{}).gear||0),0)/L.length:0,isMe=me&&L.some(c=>canon(c)===canon(me));
     const nl=L.filter(c=>onLeave(c,k)).length,warn=L.length?[nl?`${T('มีคนลา')} ${nl} — ${T('หาคนแทน')}`:''].filter(Boolean):[];
     const isEd=pbEdit&&pbEdit.r===r&&pbEdit.i===i,isCol=pbColor&&pbColor.r===r&&pbColor.i===i;
-    return `<div class="pbp ${p.lock?'lock':''} ${isMe?'mine':''} ${p.col?'pcol':''}" ${p.col?`style="--pc:${p.col}"`:''}><div class="pbph">${isEd?`<input class="pbname" data-r="${r}" data-i="${i}" value="${esc(p.name||'')}" placeholder="${esc(T('ปาร์ตี้')+' '+(i+1))}" maxlength="24">`:`<b ${staff?`class="pbnm" data-pb="ren" data-r="${r}" data-i="${i}" title="${T('กดเพื่อเปลี่ยนชื่อ')}"`:''}>${esc(pName(p,i))}${staff?' <span class="pbpen">✏️</span>':''}</b>`}<span class="note">${L.length}/${PSIZE}${avg?' · '+fmt(avg):''}</span>${staff?`<button class="sm ghost pblk" data-pb="color" data-r="${r}" data-i="${i}" title="${T('เปลี่ยนสีปาร์ตี้')}">🎨</button><button class="sm ghost pblk" data-pb="lock" data-r="${r}" data-i="${i}" title="${p.lock?T('ปลดล็อค'):T('ล็อคปาร์ตี้')}">${p.lock?'🔒':'🔓'}</button>`:(p.lock?'<span title="locked">🔒</span>':'')}</div>
+    return `<div class="pbp ${p.lock?'lock':''} ${isMe?'mine':''} ${p.col?'pcol':''}" ${p.col?`style="--pc:${p.col}"`:''}><div class="pbph">${isEd?`<input class="pbname" data-r="${r}" data-i="${i}" value="${esc(p.name||'')}" placeholder="${esc(T('ปาร์ตี้')+' '+(i+1))}" maxlength="24">`:`<b ${staff?`class="pbnm" data-pb="ren" data-r="${r}" data-i="${i}" title="${T('กดเพื่อเปลี่ยนชื่อ')}"`:''}>${esc(pName(p,i))}${staff?' <span class="pbpen">✏️</span>':''}</b>`}${p.buddy?`<span class="tag budtag" title="${T('ตี้ประจำ')}">👥</span>`:''}<span class="note">${L.length}/${PSIZE}${avg?' · '+fmt(avg):''}</span>${staff?`<button class="sm ghost pblk" data-pb="color" data-r="${r}" data-i="${i}" title="${T('เปลี่ยนสีปาร์ตี้')}">🎨</button><button class="sm ghost pblk" data-pb="lock" data-r="${r}" data-i="${i}" title="${p.lock?T('ปลดล็อค'):T('ล็อคปาร์ตี้')}">${p.lock?'🔒':'🔓'}</button>`:(p.lock?'<span title="locked">🔒</span>':'')}</div>
       ${isCol?`<div class="pbsw">${PCOLS.map(c=>`<button class="sw ${p.col===c?'on':''}" style="background:${c}" data-pbcol="${c}" data-r="${r}" data-i="${i}" aria-label="${c}"></button>`).join('')}<button class="sw none" data-pbcol="" data-r="${r}" data-i="${i}" title="${T('ไม่ใส่สี')}">✕</button></div>`:''}
       ${warn.length?`<div class="why noc">⚠ ${warn.join(' · ')}</div>`:''}
       <ul>${p.m.map((c,j)=>{const pi=c&&pInfo(c),gone=c&&!pi,lv=c&&onLeave(c,k);return c?`<li class="pbs full ${canon(c)===canon(me||'')?'me':''} ${gone?'gone':''} ${lv?'leave':''} ${pbAtt&&staff?(pbAbs.has(canon(c))?'attabs':'attpres'):''}" ${pbAtt&&staff?`data-attc="${esc(canon(c))}"`:''} style="--cc:${pi?clsCol(pi.cls):'#7b8094'}" title="${esc(c)}${pi?' · '+esc(pi.cls)+' · Gear '+fmt(pi.gear):''}" data-slot="${r}|${i}|${j}" ${staff&&!p.lock?`data-drag="${esc(c)}"`:''}>${pi?ico(pi.cls,24):'⚠️'}<span class="grow nm"><b>${esc(c)}</b>${gone?` <span class="noc">${T('ไม่อยู่ในกิลแล้ว')}</span>`:''}${lv?` <span class="tag t-new">${T('ลา')}</span>`:''}${(()=>{const x=pbSubOf(d,r,i,j,c);return x?` <span class="tag subtag">🔁 ${T('แทน')} ${esc(x.orig)}</span>`:''})()}${pi?`<small class="pbsub">${esc(pi.cls)} · ${kfmt(pi.gear)}</small>`:''}</span>${staff&&!p.lock?`<button class="sm ghost x" data-pb="rm" data-r="${r}" data-i="${i}" data-j="${j}" aria-label="remove">×</button>`:''}</li>`
@@ -2373,6 +2417,7 @@ function renderParty(){if(stfx())pbSubSyncAll();try{syncBot()}catch(e){}
        return `<div class="glrooms" translate="no"><button data-glroom="main" class="${R==='main'?'on':''}"><b>⬆ ${T('ห้องบน')} · Upper</b><span>${cnt('main')}/${d.parties.length*PSIZE} ${T('คน')}</span></button><button data-glroom="down" class="${R==='down'?'on':''}"><b>⬇ ${T('ห้องล่าง')} · Lower</b><span>${cnt('down')}/${GLDOWN} ${T('คน')}</span></button></div>`+room(R,R==='down'?d.down:d.parties,'')})()
     :room('main',d.parties,''))+(staff&&k!=='polar'?`<div class="row" style="margin-top:10px"><button class="sm ghost" data-pb="add" data-r="${isGL(k)?pbGLRoom:'main'}">＋ ${T('เพิ่มปาร์ตี้')}</button><button class="sm ghost" data-pb="del" data-r="${isGL(k)?pbGLRoom:'main'}">− ${T('ลบปาร์ตี้สุดท้าย')}</button></div>`:'')+
     (staff&&!d.ts&&k!=='polar'?`<p class="note">${T('ยังไม่ได้จัด — ลากชื่อจากรายชื่อด้านซ้ายมาวางในช่อง')}</p>`:'')+(k==='polar'&&!d.up.length&&!d.down.length?`<div class="empty">${T('ยังไม่ได้จัดรอบสัปดาห์นี้')}${staff?' — '+T('กด "จัดรอบสัปดาห์นี้ (สลับห้อง)"'):''}</div>`:'');
+  {const bb=$('pbBud');if(bb)bb.innerHTML=budHTML(k)}
   pbFindRender(k,d,me);if(pbWantSpot){const n=pbWantSpot;pbWantSpot=null;setTimeout(()=>pbSpot(n),60)}
   /* roster */
   $('pbWrap').classList.toggle('noroster',!staff);
