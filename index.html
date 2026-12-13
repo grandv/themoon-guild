@@ -2205,7 +2205,7 @@ function evtList(){return [...events].sort((a,b)=>a.at-b.at)}
 /* ---------- party boards (GL / Siege / Polarity) ---------- */
 const EVIMG={gl_tue:'gonghuiliansai',gl_thu:'gonghuiliansai',siege:'gongchengzhan',polar:'heibaizhanjing'};
 const evIco=(k,sz=24)=>`<img class="evico" src="https://roworlddb.com/media/images/activity/icon_activity_${EVIMG[k]}.webp" width="${sz}" height="${sz}" alt="" referrerpolicy="no-referrer">`;
-const PBDEF={gl_tue:{n:'Guild League',d:'วันอังคาร',t:'21:30–21:55 · 22:00–22:25',p:12,ic:'🏆'},gl_thu:{n:'Guild League',d:'วันพฤหัสบดี',t:'22:00–22:25',p:12,ic:'🏆'},siege:{n:'ศึกชิงปราสาท',d:'วันอาทิตย์',t:'21:00–22:00',p:12,ic:'🏰'},polar:{n:'Polarity Zone',d:'วันอาทิตย์',t:'12:00–21:00 · เปิดแล้วเล่นได้ 90 นาที',p:0,ic:'☯️'}};
+const PBDEF={gl_tue:{n:'Guild League',d:'วันอังคาร',t:'21:30–21:55 · 22:00–22:25',p:12,ic:'🏆'},gl_thu:{n:'Guild League',d:'วันพฤหัสบดี',t:'22:00–22:25',p:12,ic:'🏆'},siege:{n:'ศึกชิงปราสาท',d:'วันอาทิตย์',t:'21:00–22:00',p:30,ic:'🏰'},polar:{n:'Polarity Zone',d:'วันอาทิตย์',t:'12:00–21:00 · เปิดแล้วเล่นได้ 90 นาที',p:0,ic:'☯️'}};
 const PSIZE=5,POLCAP=50;
 const PCOLS=['#e05d5d','#f08c3a','#e6c14a','#5fb87c','#2fb3a6','#4f9de0','#6f6fe0','#a274e0','#e06fb4','#8a8f9e'];
 const pName=(p,i)=>p&&p.name?p.name:T('ปาร์ตี้')+' '+(i+1);
@@ -2217,7 +2217,7 @@ let onLeave=(c,key)=>false;
 const emptyParty=()=>({id:uid(),m:Array(PSIZE).fill(''),lock:false});
 function sunKey(ts=Date.now()){const d=new Date(ts);d.setHours(12,0,0,0);d.setDate(d.getDate()+((7-d.getDay())%7));return dstr(d.getTime())}
 function pbDoc(k){const d=pbData[k];if(k==='polar'){const x=d?JSON.parse(JSON.stringify(d)):{};x.up=x.up||[];x.down=x.down||[];x.hist=x.hist||{};return x}
-  const x=d?JSON.parse(JSON.stringify(d)):{};x.parties=x.parties&&x.parties.length?x.parties:Array.from({length:PBDEF[k].p},emptyParty);if(isGL(k))x.down=x.down&&x.down.length?x.down:Array.from({length:GLDOWN/PSIZE},emptyParty);return x}
+  const x=d?JSON.parse(JSON.stringify(d)):{};x.parties=x.parties&&x.parties.length?x.parties:Array.from({length:PBDEF[k].p},emptyParty);if(x.parties.length<PBDEF[k].p)x.parties=x.parties.concat(Array.from({length:PBDEF[k].p-x.parties.length},emptyParty));if(isGL(k))x.down=x.down&&x.down.length?x.down:Array.from({length:GLDOWN/PSIZE},emptyParty);return x}
 let pbGLTouched=false;const GLDOWN=90,isGL=k=>k==='gl_tue'||k==='gl_thu';let pbGLRoom=(()=>{try{return sessionStorage.getItem('tm-glroom')||'main'}catch(e){return 'main'}})();
 const pbRooms=(k,d)=>k==='polar'?[['up',d.up],['down',d.down]]:isGL(k)?[['main',d.parties],['down',d.down||[]]]:[['main',d.parties]];
 function pbWhere(d,k,c){const n=canon(c);for(const [r,P] of pbRooms(k,d))for(let i=0;i<P.length;i++){const j=P[i].m.findIndex(x=>x&&canon(x)===n);if(j>=0)return {r,i,j}}return null}
