@@ -1907,6 +1907,8 @@ function autoApprove(){
   const inR=new Set(roster.map(r=>r.n)),taken=new Map();members.filter(m=>m.status==='approved').forEach(m=>taken.set(canon(m.char||''),m.email));
   const cnt={};members.filter(m=>m.status==='pending').forEach(m=>cnt[m.char]=(cnt[m.char]||0)+1);
   const ok=members.filter(m=>m.status==='pending'&&inR.has(m.char)&&!taken.has(canon(m.char))&&cnt[m.char]===1);
+  const back=members.filter(m=>m.status==='left'&&m.leftWhy==='roster'&&m.char&&(inR.has(m.char)||inR.has(canon(m.char)))&&!taken.has(canon(m.char)));
+  if(back.length){autoBusy=true;Promise.all(back.map(m=>mdoc(m.email).update({status:'approved',role:'member',by:'auto-back',at:Date.now()}))).then(()=>say(`✅ ${T('คืนสิทธิ์อัตโนมัติ')} ${back.length} ${T('บัญชี')} (${T('กลับเข้ากิลด์แล้ว')})`)).catch(()=>{}).finally(()=>{autoBusy=false});return}
   if(!ok.length)return;autoBusy=true;
   Promise.all(ok.map(m=>mdoc(m.email).update({status:'approved',role:'member',by:'auto',at:Date.now()}))).catch(()=>{}).finally(()=>{autoBusy=false});
 }
@@ -1941,7 +1943,7 @@ function renderGate(extra){
     <input id="reqChar" type="hidden" value="${esc(reqSel||'')}"><p class="note" id="reqMsg"></p>
     <div class="row">${out}</div><p class="note">${T('1 บัญชีเชื่อมได้ 1 ตัวละคร · ถ้าชื่อคุณถูกคนอื่นเชื่อมไปแล้ว ติดต่อหัวหน้ากิลด์')}</p>`}
   else if(gate==='pending')h=`${head}<p>${T('เชื่อมตัวละครแล้ว')}: <b>${esc(myReq&&myReq.char)}</b></p><p>${T('รอเปิดสิทธิ์ — ระบบจะเปิดให้อัตโนมัติเมื่อหัวหน้าหรือรองหัวหน้าออนไลน์')}</p><div class="row"><button class="sm" id="reqCancel">${T('เปลี่ยนตัวละคร')}</button>${out}</div>`;
-  else if(gate==='left')h=`${head}<p>⛔ ${T('สิทธิ์เข้าดูถูกระงับ')}</p><p>${T('ชื่อตัวละครไม่อยู่ในรายชื่อกิลด์ล่าสุด หรือออกจาก Discord ของกิลด์แล้ว — ติดต่อหัวหน้ากิลด์ถ้าคิดว่าผิดพลาด')}</p><div class="row">${out}</div>`;
+  else if(gate==='left')h=`${head}<p>⛔ ${T('สิทธิ์เข้าดูถูกระงับ')}</p><p>${T('ชื่อตัวละครไม่อยู่ในรายชื่อกิลด์ล่าสุด หรือออกจาก Discord ของกิลด์แล้ว — ติดต่อหัวหน้ากิลด์ถ้าคิดว่าผิดพลาด')}</p><p class="note">${T('ตัวละครที่เชื่อมไว้')}: <b>${esc(myReq&&myReq.char||'')}</b> · ${T('ถ้าตอนนี้เล่นตัวละครอื่น กดเปลี่ยนตัวละครแล้วเลือกใหม่ได้เลย')}</p><div class="row"><button class="sm pri" id="reqCancel">🔄 ${T('เปลี่ยนตัวละคร')} · Change character</button>${out}</div>`;
   else if(gate==='rejected')h=`${head}<p>${T('บัญชีนี้ถูกปฏิเสธการเข้าดู')}</p><p>${T('ติดต่อหัวหน้ากิลด์ถ้าคิดว่าผิดพลาด')}</p><div class="row">${out}</div>`;
   else h=`${head}<p>${T('เกิดข้อผิดพลาด')}: ${esc(extra||'')}</p><div class="row"><button class="sm" onclick="location.reload()">${T('ลองใหม่')}</button>${out}</div>`;
   h+=`<div class="row" style="margin-top:22px">${langSel('langGate')}</div>`;
