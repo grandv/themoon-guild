@@ -2928,28 +2928,33 @@ async function pzSave(d,msg){if(!(FB&&user&&stfx()))return;d.ts=Date.now();d.by=
 function pzPlan(){const d=pzDoc();
   /* 1) re-match renamed names first */
   PZT.forEach(x=>{d.teams[x].m=d.teams[x].m.map(v=>{if(pInfo(v))return v;const r=pzResolve(v);return pInfo(r)?r:v});const seen=new Set();d.teams[x].m=d.teams[x].m.filter(v=>{const k=canon(v);if(seen.has(k))return false;seen.add(k);return true})});
-  /* 2) who left the guild */
-  const out=[],slots={A:[],B:[],C:[]};const sk=new Set(((meta.odin||{}).list||[]).map(canon));PZT.forEach(t=>d.teams[t].m.forEach((n,i)=>{if(!pInfo(n)&&!sk.has(canon(n))){out.push({t,n});slots[t].push(i)}}));
-  /* 3) who is in the guild but in no team (newest first) */
-  const inT=new Set(PZT.flatMap(t=>d.teams[t].m.filter(n=>pInfo(n)).map(canon)));
+  /* 2) who left the guild → remove now, remember open seats per team */
+  const out=[],vac={A:0,B:0,C:0};const sk=new Set(((meta.odin||{}).list||[]).map(canon));
+  PZT.forEach(t=>{d.teams[t].m=d.teams[t].m.filter(n=>{if(!pInfo(n)&&!sk.has(canon(n))){out.push({t,n});vac[t]++;return false}return true})});
+  const size=t=>d.teams[t].m.length,teamOf=c=>PZT.find(t=>d.teams[t].m.some(n=>canon(n)===canon(c)));
+  /* 3) buddy parties first: whole group in one team */
+  const mv=[];buds().forEach(b=>{const M=(b.m||[]).map(budRes).filter(c=>c&&pInfo(c));if(!M.length)return;
+    const cnt={A:0,B:0,C:0};M.forEach(c=>{const t=teamOf(c);if(t)cnt[t]++});
+    const fits=t=>size(t)-cnt[t]+M.length<=POLCAP;
+    let C=PZT.filter(fits);if(!C.length)C=PZT.slice();C.sort((a,b)=>(cnt[b]-cnt[a])||(vac[b]-vac[a])||(size(a)-size(b)));const t=C[0];
+    M.forEach(c=>{const f=teamOf(c);if(f===t)return;if(f){d.teams[f].m=d.teams[f].m.filter(n=>canon(n)!==canon(c));vac[f]++}d.teams[t].m.push(c);vac[t]=Math.max(0,vac[t]-1);mv.push({n:c,from:f||null,to:t,bud:b.name})})});
+  /* 4) who is in the guild but in no team (newest first) */
+  const inT=new Set(PZT.flatMap(t=>d.teams[t].m.map(canon)));
   const add=model.P.filter(p=>!inT.has(canon(p.name))).sort((a,b)=>(b.joinTs||0)-(a.joinTs||0)||b.gear-a.gear);
-  /* 4) place: replace vacated seats first, then smallest team; keep role balance */
-  const cnt=t=>d.teams[t].m.filter(n=>pInfo(n)).length,roleN=(t,r)=>d.teams[t].m.filter(n=>pInfo(n)&&roleC(n)===r).length;
-  const size={};PZT.forEach(t=>size[t]=cnt(t));const rc={};PZT.forEach(t=>rc[t]={});d.teams&&PZT.forEach(t=>d.teams[t].m.forEach(n=>{if(pInfo(n)){const r=roleC(n);rc[t][r]=(rc[t][r]||0)+1}}));
-  const free={...slots};PZT.forEach(t=>free[t]=slots[t].slice());const put=[];
-  add.forEach(p=>{const r=CLASS_ROLE[p.cls]||'melee';let C=PZT.filter(t=>free[t].length);if(!C.length)C=PZT.slice();
-    C.sort((a,b)=>(free[b].length-free[a].length)||((rc[a][r]||0)-(rc[b][r]||0))||(size[a]-size[b]));
-    const t=C[0];put.push({t,n:p.name,seat:free[t].length?free[t].shift():null,isNew:p.isNew});size[t]++;rc[t][r]=(rc[t][r]||0)+1});
-  return {d,out,put}}
-function pzApply(pl){const d=pl.d;PZT.forEach(t=>{const M=d.teams[t].m.slice();pl.put.filter(x=>x.t===t&&x.seat!=null).forEach(x=>{M[x.seat]=x.n});
-    const extra=pl.put.filter(x=>x.t===t&&x.seat==null).map(x=>x.n);d.teams[t].m=[...M.filter(n=>pInfo(n)),...extra]});return d}
+  const rc={};PZT.forEach(t=>{rc[t]={};d.teams[t].m.forEach(n=>{if(pInfo(n)){const r=roleC(n);rc[t][r]=(rc[t][r]||0)+1}})});
+  const sz={};PZT.forEach(t=>sz[t]=size(t));const put=[];
+  add.forEach(p=>{const r=CLASS_ROLE[p.cls]||'melee';let C=PZT.filter(t=>sz[t]<POLCAP);if(!C.length)C=PZT.slice();C.sort((a,b)=>(vac[b]-vac[a])||((rc[a][r]||0)-(rc[b][r]||0))||(sz[a]-sz[b]));
+    const t=C[0];put.push({t,n:p.name,isNew:p.isNew});vac[t]=Math.max(0,vac[t]-1);sz[t]++;rc[t][r]=(rc[t][r]||0)+1});
+  return {d,out,put,mv}}
+function pzApply(pl){const d=pl.d;pl.put.forEach(x=>d.teams[x.t].m.push(x.n));return d}
 function pzUpdHTML(){const pl=pzUpd;if(!pl)return '';const by=t=>pl.put.filter(x=>x.t===t);
   return `<div class="pzupd"><b>🔄 ${T('อัปเดตรายชื่อสมาชิก')} · Update roster</b>
-    ${!pl.out.length&&!pl.put.length?`<p class="note">✅ ${T('รายชื่อตรงกับกิลด์แล้ว ไม่มีอะไรต้องเปลี่ยน')}</p>`:`
+    ${!pl.out.length&&!pl.put.length&&!(pl.mv||[]).length?`<p class="note">✅ ${T('รายชื่อตรงกับกิลด์แล้ว ไม่มีอะไรต้องเปลี่ยน')}</p>`:`
     <div class="pzupdg"><div><div class="note">❌ ${T('ออกจากกิลด์ → เอาออก')} (${pl.out.length})</div><div class="pzgrid">${pl.out.map(x=>`<span class="pzc bad"><b>${esc(x.n)}</b><i class="pzt" style="--pzc:${PZC[x.t]};--pzi:${PZINK[x.t]}">${x.t}</i></span>`).join('')||'<span class="note">—</span>'}</div></div>
     <div><div class="note">✅ ${T('สมาชิกใหม่ / ยังไม่มีทีม → ใส่แทน')} (${pl.put.length})</div>${PZT.map(t=>by(t).length?`<div class="pzupdt"><i class="pzt" style="--pzc:${PZC[t]};--pzi:${PZINK[t]}">Team ${t}</i> ${by(t).map(x=>`<span class="pzc">${ico((pInfo(x.n)||{}).cls,16)}<b>${esc(x.n)}</b>${x.isNew?` <span class="tag t-new">${T('ใหม่')}</span>`:''}</span>`).join('')}</div>`:'').join('')||'<span class="note">—</span>'}</div></div>
-    <p class="note">${T('คนใหม่จะเข้าไปนั่งแทนที่คนที่ออก (ทีมที่มีคนออกได้ก่อน) แล้วเกลี่ยแทงค์/ฮีลให้สมดุล — ย้ายเองได้หลังยืนยัน')}</p>`}
-    <div class="row" style="gap:6px;justify-content:flex-start">${pl.out.length||pl.put.length?`<button class="pri" data-pz="updok">✅ ${T('ยืนยันอัปเดต')}</button>`:''}<button class="ghost" data-pz="updno">${T('ปิด')}</button></div></div>`}
+    ${(pl.mv||[]).length?`<div style="margin:6px 0"><div class="note">👥 ${T('ตี้ประจำ → ย้ายให้อยู่ทีมเดียวกัน')} (${pl.mv.length})</div><div class="pzgrid">${pl.mv.map(x=>`<span class="pzc">${ico((pInfo(x.n)||{}).cls,16)}<b>${esc(x.n)}</b> <span class="note">${x.from?x.from:'—'} →</span><i class="pzt" style="--pzc:${PZC[x.to]};--pzi:${PZINK[x.to]}">${x.to}</i> <span class="note">${esc(x.bud)}</span></span>`).join('')}</div></div>`:''}
+    <p class="note">${T('ลำดับ: ตี้ประจำอยู่ทีมเดียวกันก่อน → เอาคนออกจากกิลด์ออก → คนใหม่เข้าที่ว่าง (ทีมที่มีคนออกได้ก่อน) แล้วเกลี่ยแทงค์/ฮีล — ย้ายเองได้หลังยืนยัน')}</p>`}
+    <div class="row" style="gap:6px;justify-content:flex-start">${pl.out.length||pl.put.length||(pl.mv||[]).length?`<button class="pri" data-pz="updok">✅ ${T('ยืนยันอัปเดต')}</button>`:''}<button class="ghost" data-pz="updno">${T('ปิด')}</button></div></div>`}
 function pzHTML(){const d=pzDoc(),st=stfx(),cur=pzCur(d),me=myChar(),inT=new Set(PZT.flatMap(t=>d.teams[t].m.map(canon)));
   const empty=PZT.every(t=>!d.teams[t].m.length);
   const chip=(t,n,i)=>{const ok=!!pInfo(n),pi=pInfo(n)||{},sel=pzPick&&pzPick.t===t&&pzPick.i===i,fix=pzFix&&pzFix.t===t&&pzFix.i===i;
@@ -2999,7 +3004,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('#pzBox [d
     try{await FB.db.doc('meta/att_polar_'+date).set(rec);say(`${T('บันทึกเช็กชื่อแล้ว')} — ${T('มา')} ${rec.pres.length} · ${T('ขาด')} ${rec.abs.length}`);pzAtt=null;renderParty()}catch(err){ferr(err)}return}
   if(a==='upd'){if(!model){say(T('ยังไม่มีข้อมูลรายชื่อกิลด์'));return}pzUpd=pzPlan();renderParty();const b=document.querySelector('.pzupd');if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(a==='updno'){pzUpd=null;renderParty();return}
-  if(a==='updok'&&pzUpd){const pl=pzUpd;pzUpd=null;pzSave(pzApply(pl),`อัปเดตแล้ว — ออก ${pl.out.length} · เพิ่ม ${pl.put.length}`);return}
+  if(a==='updok'&&pzUpd){const pl=pzUpd;pzUpd=null;pzSave(pzApply(pl),`อัปเดตแล้ว — ตี้ประจำ ${(pl.mv||[]).length} · ออก ${pl.out.length} · เพิ่ม ${pl.put.length}`);return}
   if(a==='rematch'){let n=0;PZT.forEach(x=>{d.teams[x].m=d.teams[x].m.map(v=>{if(pInfo(v))return v;const r=pzResolve(v);if(r!==v&&pInfo(r)){n++;return r}return v});const seen=new Set();d.teams[x].m=d.teams[x].m.filter(v=>{const k=canon(v);if(seen.has(k))return false;seen.add(k);return true})});pzSave(d,'จับคู่ได้เพิ่ม '+n+' ชื่อ');return}
   if(a==='pick'){pzPick=pzPick&&pzPick.t===t&&pzPick.i===i?null:{t,i};renderParty();return}
   if(a==='unpick'){pzPick=null;renderParty();return}
