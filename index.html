@@ -144,7 +144,7 @@ button.big{font-size:16px;padding:9px 18px;min-height:42px}
 
 body[data-view="auction"] main>section:not(.v-auction):not(#gate),body[data-view="party"] main>section:not(.v-party):not(#gate),body[data-view="dash"] main>section.v-auction,body[data-view="dash"] main>section.v-party,body:not([data-view]) main>section.v-auction,body:not([data-view]) main>section.v-party{display:none!important}
 body[data-view="auction"] #msg,body[data-view="party"] #msg,body[data-view="gl"] #msg{display:block}
-body:not([data-view="gl"]) main>section.v-gl{display:none!important}body[data-view="gl"] main>section:not(.v-gl):not(#gate){display:none!important}
+body:not([data-view="gl"]) main>section.v-gl{display:none!important}body:not([data-view="odin"]) main>section.v-odin{display:none!important}body[data-view="odin"] main>section:not(.v-odin):not(#gate){display:none!important}body[data-view="gl"] main>section:not(.v-gl):not(#gate){display:none!important}
 .glpick{margin:12px 0 4px}.glpickh{margin-bottom:6px}
 .glmatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .glall{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2,transparent);color:inherit;cursor:pointer;font-size:15px}
@@ -474,7 +474,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 <body>
 <div class="bar"><div class="wrap">
   <div class="brand"><span class="moon"></span>TheMoon</div>
-  <nav><a data-ic="🏠" href="#overview" data-view="dash"><span class="nv-a">ภาพรวม</span><span class="nv-m">หน้าของฉัน</span></a><a data-ic="🧙" href="#classes" data-view="dash">อาชีพ</a><a data-ic="👥" href="#members" data-view="dash">สมาชิก</a><a data-ic="📜" href="#log" class="riskonly" data-view="dash">ประวัติ</a><a data-ic="💰" href="#auction" data-view="auction" class="cloudonly">ประมูล</a><a data-ic="🏆" href="#gl" data-view="gl" class="cloudonly">Guild League</a><a data-ic="⚔️" href="#party" data-view="party" class="cloudonly">ปาร์ตี้</a><a data-ic="🔑" href="#access" class="staffonly" id="navAccess" data-view="dash" hidden>สิทธิ์เข้าดู <span id="pendN"></span></a><a data-ic="⚙️" href="#settings" class="staffonly" data-view="dash">ตั้งค่า</a></nav>
+  <nav><a data-ic="🏠" href="#overview" data-view="dash"><span class="nv-a">ภาพรวม</span><span class="nv-m">หน้าของฉัน</span></a><a data-ic="🧙" href="#classes" data-view="dash">อาชีพ</a><a data-ic="👥" href="#members" data-view="dash">สมาชิก</a><a data-ic="📜" href="#log" class="riskonly" data-view="dash">ประวัติ</a><a data-ic="💰" href="#auction" data-view="auction" class="cloudonly">ประมูล</a><a data-ic="🏆" href="#gl" data-view="gl" class="cloudonly">Guild League</a><a data-ic="⚔️" href="#odin" data-view="odin" class="cloudonly">Odin</a><a data-ic="⚔️" href="#party" data-view="party" class="cloudonly">ปาร์ตี้</a><a data-ic="🔑" href="#access" class="staffonly" id="navAccess" data-view="dash" hidden>สิทธิ์เข้าดู <span id="pendN"></span></a><a data-ic="⚙️" href="#settings" class="staffonly" data-view="dash">ตั้งค่า</a></nav>
   <div class="right"><span id="langTop"></span><span class="pill hide-s" id="storePill">เก็บในเครื่องนี้</span><span id="viewAs" hidden></span><span id="auth"></span>
     <label class="btn pri staffonly">อัปโหลด CSV<input type="file" id="file" accept=".csv,text/csv" multiple></label></div>
 </div></div>
@@ -599,6 +599,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
   <div class="card" id="aucHist" hidden></div>
 </section>
 
+<section id="odinv" class="v-odin" style="margin-top:0"></section>
 <section id="gl" class="v-gl" style="margin-top:0">
   <div class="head" style="margin:6px 0 10px"><div><h1 style="margin:0">⚔️ Guild League</h1><div class="note">สถิติการแข่งแต่ละเกม · เทียบกับกิลด์คู่แข่ง · คะแนนรายคน · ร่างจัดทีม</div></div></div>
   <div id="glBody"></div>
@@ -607,7 +608,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
   <div class="hero"><div><h1>จัดปาร์ตี้กิจกรรม</h1><p>ลากชื่อสมาชิกจากด้านซ้ายไปวางในช่อง · ครบ 5 คนแล้วปาร์ตี้จะล็อคไว้จนกว่าจะปลดล็อค · ใช้ซ้ำได้ทุกสัปดาห์</p></div></div>
   <div class="warnbox pvb" style="margin-top:14px">👁 <b>กำลังดูในมุมมองสมาชิก</b> <button class="sm" data-viewas="admin" style="margin-left:8px">กลับเป็น Admin</button></div>
   <div id="evTop" style="margin-top:14px"></div>
-  <div class="evtabs" id="pbTab" role="tablist" translate="no"><button data-v="gl_tue" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันอังคาร · Tue</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="gl_thu" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันพฤหัส · Thu</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="siege" class="evc" style="--bg:url(ev_siege.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>ศึกชิงปราสาท</b><i>Siege War</i></span></button><button data-v="polar" class="evc" style="--bg:url(ev_polar.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>Polarity Zone</b><i>ศึกขาวดำ · Black &amp; White</i></span></button></div>
+  <div class="evtabs" id="pbTab" role="tablist" translate="no"><button data-v="gl_tue" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันอังคาร · Tue</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="gl_thu" class="evc" style="--bg:url(ev_gl.jpg)"><span class="evc-day">วันพฤหัส · Thu</span><span class="evc-t"><b>Guild League</b><i>Guild League</i></span></button><button data-v="siege" class="evc" style="--bg:url(ev_siege.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>ศึกชิงปราสาท</b><i>Siege War</i></span></button><button data-v="odin" class="evc" style="--bg:linear-gradient(135deg,#3b1d6e,#0e1630)"><span class="evc-day">Legend Cup</span><span class="evc-t"><b>⚔️ Odin</b><i>150 คน · 30 ปาร์ตี้</i></span></button><button data-v="polar" class="evc" style="--bg:url(ev_polar.jpg)"><span class="evc-day">วันอาทิตย์ · Sun</span><span class="evc-t"><b>Polarity Zone</b><i>ศึกขาวดำ · Black &amp; White</i></span></button></div>
   <div class="card" id="pbHead" style="margin-top:12px"></div>
   <div class="card pbfind" id="pbFind" style="margin-top:12px"></div>
   <div id="pbBud"></div>
@@ -1488,7 +1489,7 @@ function build(){
 
 /* ---------- render ---------- */
 function render(){try{syncBot()}catch(e){}
-  build();try{renderAtt()}catch(e){}renderStore();syncSettings();applyRole();renderAccess();if($('linkBox'))$('linkBox').innerHTML=isCloud()&&role==='owner'&&(!(myReq&&myReq.char)||editChar)?myCharBox():'';if(view==='auction')renderAuction();if(view==='party')renderParty();
+  build();try{renderAtt()}catch(e){}try{if(view==='odin')renderOdinV()}catch(e){}renderStore();syncSettings();applyRole();renderAccess();if($('linkBox'))$('linkBox').innerHTML=isCloud()&&role==='owner'&&(!(myReq&&myReq.char)||editChar)?myCharBox():'';if(view==='auction')renderAuction();if(view==='party')renderParty();
   if(!model){$('kpis').innerHTML='';$('title').textContent='TheMoon · ภาพรวมกิลด์';$('subtitle').textContent='ยังไม่มีข้อมูล — กด "อัปโหลด CSV" หรือลากไฟล์ CSV มาวางในหน้านี้ (หลายไฟล์พร้อมกันได้)';
     for(const id of ['classList','kick','improved','moves','rows','kicks','snaps'])$(id).innerHTML='';$('classList').innerHTML='<div class="empty">ยังไม่มีข้อมูล</div>';drawChart();return}
   const {L,P,prevS,elapsed}=model,cnt=[0,0,0];P.forEach(p=>cnt[p.sev]++);
@@ -2082,7 +2083,7 @@ async function saveMyChar(v){
     await db.doc('claims/'+k).set({email:user.email,char:v,ts:Date.now()}).catch(()=>{});
     ls.set('tm-mychar',v);editChar=false;say(T('เชื่อมตัวละครแล้ว')+': '+v)}catch(e){ferr(e)}
 }
-function setView(v){view=v;document.body.dataset.view=v;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',(a.dataset.view||'dash')===v&&(v!=='dash'||a.getAttribute('href')==='#overview')));if(v==='auction')renderAuction();if(v==='party')renderParty();if(v==='gl')renderGL()}
+function setView(v){view=v;document.body.dataset.view=v;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',(a.dataset.view||'dash')===v&&(v!=='dash'||a.getAttribute('href')==='#overview')));if(v==='auction')renderAuction();if(v==='party')renderParty();if(v==='gl')renderGL();if(v==='odin')renderOdinV()}
 function rulesBanner(old){if(!old)return '';return `<div class="warnbox" style="margin-bottom:12px">${stfx()?T('ต้องอัปเดตกฎฐานข้อมูล ก่อน สมาชิกถึงจะลงชื่อได้ — เมนู "สิทธิ์เข้าดู" → กฎฐานข้อมูล → คัดลอกไปวางใน database console'):T('ระบบลงชื่อยังไม่เปิด — รอหัวหน้าตั้งค่า')}</div>`}
 
 /* auction */
@@ -2205,7 +2206,7 @@ function evtList(){return [...events].sort((a,b)=>a.at-b.at)}
 /* ---------- party boards (GL / Siege / Polarity) ---------- */
 const EVIMG={gl_tue:'gonghuiliansai',gl_thu:'gonghuiliansai',siege:'gongchengzhan',polar:'heibaizhanjing'};
 const evIco=(k,sz=24)=>`<img class="evico" src="https://roworlddb.com/media/images/activity/icon_activity_${EVIMG[k]}.webp" width="${sz}" height="${sz}" alt="" referrerpolicy="no-referrer">`;
-const PBDEF={gl_tue:{n:'Guild League',d:'วันอังคาร',t:'21:30–21:55 · 22:00–22:25',p:12,ic:'🏆'},gl_thu:{n:'Guild League',d:'วันพฤหัสบดี',t:'22:00–22:25',p:12,ic:'🏆'},siege:{n:'ศึกชิงปราสาท',d:'วันอาทิตย์',t:'21:00–22:00',p:30,ic:'🏰'},polar:{n:'Polarity Zone',d:'วันอาทิตย์',t:'12:00–21:00 · เปิดแล้วเล่นได้ 90 นาที',p:0,ic:'☯️'}};
+const PBDEF={gl_tue:{n:'Guild League',d:'วันอังคาร',t:'21:30–21:55 · 22:00–22:25',p:12,ic:'🏆'},gl_thu:{n:'Guild League',d:'วันพฤหัสบดี',t:'22:00–22:25',p:12,ic:'🏆'},siege:{n:'ศึกชิงปราสาท',d:'วันอาทิตย์',t:'21:00–22:00',p:30,ic:'🏰'},polar:{n:'Polarity Zone',d:'วันอาทิตย์',t:'12:00–21:00 · เปิดแล้วเล่นได้ 90 นาที',p:0,ic:'☯️'},odin:{n:'Odin',d:'Legend Cup',t:'',p:30,ic:'⚔️'}};
 const PSIZE=5,POLCAP=50;
 const PCOLS=['#e05d5d','#f08c3a','#e6c14a','#5fb87c','#2fb3a6','#4f9de0','#6f6fe0','#a274e0','#e06fb4','#8a8f9e'];
 const pName=(p,i)=>p&&p.name?p.name:T('ปาร์ตี้')+' '+(i+1);
@@ -2268,7 +2269,7 @@ function pbPurge(k,d,out){/* remove members who left the guild, even from locked
   const sk=new Set(((meta.odin||{}).list||[]).map(canon));let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)&&!sk.has(canon(c))){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
 /* ---- buddy parties (fixed groups that always play together) ---- */
-const BUDACT=['gl_tue','gl_thu','siege'];
+const BUDACT=['gl_tue','gl_thu','siege','odin'];
 const buds=()=>(meta.buddies||[]);
 function budParse(txt){return String(txt||'').split(/[\n,，、|]+|\s{2,}|\t/).flatMap(x=>{x=x.trim();return x?[x]:[]}).flatMap(x=>pInfo(x)||pInfo(pzResolve(x))?[x]:x.split(/\s+/)).filter(Boolean)}
 function budRes(n){const r=pzResolve(n);return pInfo(r)?r:(pInfo(n)?n:null)}
@@ -2309,12 +2310,13 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     let L=buds().slice();if(b.dataset.id==='new')L.push({id:'b'+Date.now().toString(36),name,m,acts});else L=L.map(x=>x.id===b.dataset.id?{...x,name,m,acts}:x);meta.buddies=L;budEd=null;saveMeta();renderParty();return}
   if(a==='apply'){budApplyAll();return}});
 /* siege: buddy parties first, then keep Guild League parties together, then fill */
-function pbSiegeArrange(d,src){const k='siege';const keep=new Set();d.parties.forEach(p=>{p.m=Array(PSIZE).fill('');p.lock=false;delete p.buddy});
+function pbSiegeArrange(d,src,k='siege'){const keep=new Set();d.parties.forEach(p=>{p.m=Array(PSIZE).fill('');p.lock=false;delete p.buddy});
   pbApplyBuddies(k,d);const placed=new Set(d.parties.flatMap(p=>p.m.filter(Boolean).map(canon)));
   const S=pbDoc(src);const groups=[];pbRooms(src,S).forEach(([,P])=>P.forEach(p=>{if(p.buddy)return;const M=(p.m||[]).filter(c=>c&&pInfo(c)&&!placed.has(canon(c))&&!onLeave(c,k));if(M.length>=2)groups.push({M,name:p.name})}));
   let gi=0;for(const g of groups){const i=d.parties.findIndex(p=>!p.lock&&!p.buddy&&!p.m.some(Boolean));if(i<0)break;const p=d.parties[i];p.m=[...g.M,...Array(PSIZE).fill('')].slice(0,PSIZE);p.name=g.name||p.name;p.lock=g.M.length>=PSIZE;g.M.forEach(c=>placed.add(canon(c)));gi++}
   pbAutoFill(k,d);return gi}
-function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);pbApplyBuddies(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));pbBudTopUp(k,d,pool);
+const pbPoolP=k=>{const R=k==='odin'&&meta.odinRoster&&meta.odinRoster.list;if(!R)return [...model.P];const S=new Set(R.map(x=>canon(x.n)));return model.P.filter(p=>S.has(canon(p.name)))};
+function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);pbApplyBuddies(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=pbPoolP(k).sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));pbBudTopUp(k,d,pool);
   if(isGL(k)){balancedFill(d.parties,pool);const left=pool.filter(c=>!d.parties.some(p=>p.m.includes(c)));balancedFill(d.down,left)}else balancedFill(d.parties,pool);pbRelock(k,d);return gone}
 /* after a roster CSV upload: drop leavers from every party board + Polarity teams, refill, and report */
 async function autoPurgeAfterUpload(maxTs){if(!stfx())return;const t0=Date.now();
@@ -2398,7 +2400,7 @@ function renderParty(){if(stfx())pbSubSyncAll();try{syncBot()}catch(e){}
     <div class="row">${staff?'':`<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button>`}</div></div>
     ${staff&&k!=='polar'?(()=>{const fam=k.startsWith('gl')?'gl':k,TP=pbTpls.filter(t=>t.fam===fam);const lastA=attRecs.filter(r=>r.key===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
       return `<div class="pbtb">
-      <div class="pbln"><span class="pblb">🛠 ${T('จัดปาร์ตี้')}</span><div class="pbbt">${k==='polar'?`<button class="pri" data-pb="newweek">🔄 ${T('จัดรอบสัปดาห์นี้ (สลับห้อง)')}</button>`:`<button class="pri" data-pb="fill">✨ ${T('อัปเดต + เติมช่องว่าง')} · Auto fill</button>`}${k==='siege'?`<button class="pri" data-pb="siegeauto">⚔️ ${T('จัดตี้: ตี้ประจำ → ตี้ GL → เติมช่องว่าง')}</button>`:''}${isGL(k)?`<button data-pb="filldown">⬇ ${T('คนที่เหลือ → ห้องล่าง')}</button>`:''}${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost dz">🧹 ${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button></div></div>
+      <div class="pbln"><span class="pblb">🛠 ${T('จัดปาร์ตี้')}</span><div class="pbbt">${k==='polar'?`<button class="pri" data-pb="newweek">🔄 ${T('จัดรอบสัปดาห์นี้ (สลับห้อง)')}</button>`:`<button class="pri" data-pb="fill">✨ ${T('อัปเดต + เติมช่องว่าง')} · Auto fill</button>`}${k==='siege'||k==='odin'?`<button class="pri" data-pb="siegeauto">⚔️ ${T('จัดตี้: ตี้ประจำ → ตี้ GL → เติมช่องว่าง')}</button>`:''}${isGL(k)?`<button data-pb="filldown">⬇ ${T('คนที่เหลือ → ห้องล่าง')}</button>`:''}${k==='gl_thu'?`<button data-pb="copytue">${T('คัดลอกจากวันอังคาร')}</button>`:''}<button data-pb="clear" class="ghost dz">🧹 ${T('ล้างปาร์ตี้ที่ไม่ล็อค')}</button></div></div>
       <div class="pbln"><span class="pblb">📣 ${T('ส่งออก')}</span><div class="pbbt">${dcOn('party')&&k!=='polar'?`<button data-pb="dcimg">🖼️ ${T('โพสต์รูปลง Discord')}</button>`:''}${dcOn('party')?`<button data-pb="dcpost">📣 ${T('ประกาศลง Discord')}</button>`:''}<button data-pb="text" class="ghost">📋 ${T('คัดลอกเป็นข้อความ')}</button></div></div>
       <div class="pbln"><span class="pblb">💾 ${T('บันทึก')}</span><div class="pbbt"><button class="sm" data-pb="save">💾 ${T('บันทึก')}</button><button class="sm ghost" data-pb="undo" ${(pbUndo[k]||[]).length?'':'disabled'}>↶ ${T('ย้อนกลับ')}</button><span id="pbSave"></span><span class="note">${T('บันทึกอัตโนมัติทุกครั้ง')}</span></div></div>
       <details class="pbmore" ${pbAtt?'open':''}><summary>⚙️ ${T('แม่แบบ')} · ${T('เช็กชื่อ')}</summary><div class="pbtools"><div class="pbtgroup"><b>📁 ${T('แม่แบบ')}</b>${k==='polar'?`<span class="note">${T('Polarity ใช้ระบบสลับห้องแทน')}</span>`:`<select id="tplSel"><option value="">${T('— เลือกแม่แบบ —')}</option>${TP.map(t=>`<option value="${t.id}">${esc(t.name)} (${new Date(t.ts).toLocaleDateString(LOCALE[LANG]||'th-TH',{day:'numeric',month:'short'})})</option>`).join('')}</select><button class="sm" data-pb="tplload">📂 ${T('โหลด')}</button><button class="sm ghost" data-pb="tpldel">🗑</button><input id="tplName" placeholder="${T('ชื่อแม่แบบ เช่น GL ชุดหลัก')}" maxlength="30" style="width:12em"><button class="sm" data-pb="tplsave">＋ ${T('บันทึกเป็นแม่แบบ')}</button>`}</div></div></details></div>`})():''}`;
@@ -2484,7 +2486,7 @@ function pbAction(t){
     else if(a==='rm')pbRemove({r:el.dataset.r,i:+el.dataset.i,j:+el.dataset.j});
     else if(a==='add'){L.push(emptyParty());pbSave(k,d)}
     else if(a==='del'){const p=L[L.length-1];if(!p)return true;if(p.lock||p.m.some(Boolean)){say(T('ปาร์ตี้สุดท้ายยังมีคนอยู่ — เอาออกก่อน'));return true}L.pop();pbSave(k,d)}
-    else if(a==='siegeauto'&&k==='siege'){const src=pbDoc('gl_tue').parties.some(p=>(p.m||[]).some(Boolean))?'gl_tue':'gl_thu';const n=pbSiegeArrange(d,src);pbSave(k,d);say(`⚔️ ${T('จัดแล้ว')}: ${T('ตี้ประจำ')} ${buds().filter(b=>(b.acts||BUDACT).includes('siege')).length} + ${T('ตี้ GL')} ${n} + ${T('เติมช่องว่าง')}`)}
+    else if(a==='siegeauto'&&(k==='siege'||k==='odin')){const src=pbDoc('gl_tue').parties.some(p=>(p.m||[]).some(Boolean))?'gl_tue':'gl_thu';const n=pbSiegeArrange(d,src,k);pbSave(k,d);say(`⚔️ ${T('จัดแล้ว')}: ${T('ตี้ประจำ')} ${buds().filter(b=>(b.acts||BUDACT).includes(k)).length} + ${T('ตี้ GL')} ${n} + ${T('เติมช่องว่าง')}`)}
     else if(a==='filldown'&&isGL(k)){const gone=pbPurge(k,d);const inB=new Set(pbRooms(k,d).flatMap(([,P])=>P.flatMap(p=>p.m.filter(Boolean).map(canon))));const pool=[...model.P].sort((a,b)=>b.gear-a.gear).map(p=>p.name).filter(c=>!inB.has(c)&&!onLeave(c,k));const free=d.down.reduce((a,p)=>a+(p.lock?0:p.m.filter(x=>!x).length),0);balancedFill(d.down,pool.slice(0,free));pbRelock(k,d);pbSave(k,d);pbGLRoom='down';say(`⬇ ${Math.min(pool.length,free)} คน → ห้องล่าง · Lower room`+(gone?` · ${T('เอาคนออกจากกิลด์ออก')} ${gone}`:''))}
     else if(a==='fill'){const gone=pbAutoFill(k,d);pbSave(k,d);say(`${T('อัปเดตแล้ว')} — ${T('เอาคนออกจากกิลด์ออก')} ${gone} · ${T('เติมคนใหม่')} ✅ · ${T('ปาร์ตี้ที่ครบ 5 คนถูกล็อคอัตโนมัติ')}`)}
     else if(a==='clear'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent=T('ยืนยันล้าง');return true}pbRooms(k,d).filter(([r])=>!isGL(k)||r===pbGLRoom).forEach(([,P])=>P.forEach(p=>{if(!p.lock)p.m=Array(PSIZE).fill('')}));pbSave(k,d)}
@@ -2506,7 +2508,7 @@ let pbSelSlot=null;
 let attRecs=[],pbTpls=[],leaveNotes={},leaves=[],leaveOpen=false,leaveWk=0,leaveFor='';
 const ACT=[['gl_tue','🏆','Guild League วันอังคาร',1,[22,25]],['gl_thu','🏆','Guild League วันพฤหัส',3,[22,25]],['siege','🏰','ศึกชิงปราสาท',6,[22,0]],['polar','☯️','Polarity Zone',6,[21,0]]];
 function monKey(ts){const d=new Date(ts);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dstr(d.getTime())}
-function actDate(k,wkMon){const a=ACT.find(x=>x[0]===k),d=new Date(wkMon+'T00:00:00');d.setDate(d.getDate()+a[3]);d.setHours(a[4][0],a[4][1],0,0);return d}
+function actDate(k,wkMon){const a=ACT.find(x=>x[0]===k)||[k,'','',6,[23,59]],d=new Date(wkMon+'T00:00:00');d.setDate(d.getDate()+a[3]);d.setHours(a[4][0],a[4][1],0,0);return d}
 function nextOcc(k){const w=monKey(Date.now());if(actDate(k,w).getTime()>Date.now())return w;const d=new Date(w+'T12:00:00');d.setDate(d.getDate()+7);return dstr(d.getTime())}
 function leaveOf(c,k){const n=canon(c),w=nextOcc(k);return leaves.find(l=>canon(l.char)===n&&l.week===w&&(l.acts||[]).includes(k))}
 onLeave=(c,k)=>!!(c&&leaveOf(c,k));
@@ -3080,6 +3082,45 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='attRange'){attRange=+e.target.value;renderAtt()}else if(id==='attKey'){attKey=e.target.value;renderAtt()}else if(id==='attOnly'){attOnlyAbs=e.target.checked;renderAtt()}});
 document.addEventListener('input',e=>{if(e.target.id==='attQ'){attQ=e.target.value;renderAtt()}});
 
+/* ===== Odin (Legend Cup) page ===== */
+let odEd=null;const ODSTART='2026-12-09';
+function odPartner(p){return !!(p.joinTs&&p.joinTs>=new Date(ODSTART+'T00:00:00').getTime())}
+function renderOdinV(){const el=$('odinv');if(!el)return;const st=stfx();if(!model){el.innerHTML=`<div class="card"><p class="note">${T('กำลังโหลด…')}</p></div>`;return}
+  const R=meta.odinRoster,M=meta.odinMatches||[];
+  const list=R?R.list:model.P.map(p=>({n:p.name,c:p.cls,g:p.gear,pt:odPartner(p)}));
+  const cur=new Set(model.P.map(p=>canon(p.name))),inR=new Set(list.map(x=>canon(x.n)));
+  const gone=R?list.filter(x=>!cur.has(canon(x.n))):[],extra=R?model.P.filter(p=>!inR.has(canon(p.name))):[];
+  const ours=list.filter(x=>!x.pt),part=list.filter(x=>x.pt);
+  const byCls={};list.forEach(x=>byCls[x.c]=(byCls[x.c]||0)+1);
+  const d=pbDoc('odin'),placed=d.parties.reduce((a,p)=>a+p.m.filter(Boolean).length,0);
+  const w=M.filter(m=>m.res==='win').length,l=M.filter(m=>m.res==='lose').length;
+  const row=x=>`<tr><td>${ico(x.c,18)} <b>${esc(x.n)}</b>${R&&!cur.has(canon(x.n))?` <span class="tag t-new">⚠ ${T('ไม่อยู่ในกิลด์')}</span>`:''}</td><td>${esc(x.c||'')}</td><td class="n">${x.g?fmt(x.g):'—'}</td></tr>`;
+  const ddate=m=>{if(!m.date)return '—';const t=new Date(m.date+'T12:00:00');return t.toLocaleDateString(LOCALE[LANG]||'th-TH',{weekday:'short',day:'numeric',month:'short'})};
+  const mrow=m=>odEd===m.id?`<tr><td colspan="6"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><input type="date" id="odD" value="${esc(m.date||'')}"><input id="odT" placeholder="${T('เวลา')} 21:00" value="${esc(m.time||'')}" style="width:100px"><input id="odR" placeholder="${T('รอบ')}" value="${esc(m.round||'')}" style="width:120px"><input id="odO" placeholder="${T('คู่แข่ง')}" value="${esc(m.opp||'')}"><select id="odRes">${[['','—'],['win','✅ '+T('ชนะ')],['lose','❌ '+T('แพ้')],['draw','➖ '+T('เสมอ')]].map(([v,n])=>`<option value="${v}" ${m.res===v?'selected':''}>${n}</option>`).join('')}</select><input id="odS" placeholder="${T('สกอร์')}" value="${esc(m.score||'')}" style="width:90px"><input id="odN" placeholder="${T('หมายเหตุ')}" value="${esc(m.note||'')}"><button class="pri sm" data-od="msave" data-id="${m.id}">💾 ${T('บันทึก')}</button><button class="sm ghost" data-od="mcancel">${T('ยกเลิก')}</button>${m.id!=='new'?`<button class="sm ghost dz" data-od="mdel" data-id="${m.id}">🗑</button>`:''}</div></td></tr>`
+    :`<tr><td>${esc(ddate(m))} ${esc(m.time||'')}</td><td>${esc(m.round||'')}</td><td><b>vs ${esc(m.opp||'?')}</b></td><td>${m.res?`<span class="glres ${m.res}">${m.res==='win'?'✅':m.res==='lose'?'❌':'➖'} ${T(m.res==='win'?'ชนะ':m.res==='lose'?'แพ้':'เสมอ')}</span>`:`<span class="note">${T('ยังไม่แข่ง')}</span>`}</td><td>${esc(m.score||'')}</td><td>${esc(m.note||'')}${st?` <button class="sm ghost" data-od="medit" data-id="${m.id}">✏️</button>`:''}</td></tr>`;
+  el.innerHTML=`<div class="head" style="margin-top:4px"><div><h1 style="margin:0">⚔️ Odin · Legend Cup</h1><div class="note">${T('รายชื่อที่ลงแข่ง · จัดปาร์ตี้ 30 ปาร์ตี้ (150 คน) · ตารางแข่งและผล')}</div></div></div>
+  <div class="kpis"><div class="kpi"><div class="kl">${T('รายชื่อลงแข่ง')}</div><div class="kv">${list.length}<small> / 150</small></div></div><div class="kpi"><div class="kl">🌙 ${T('คนกิลเรา')}</div><div class="kv">${ours.length}</div></div><div class="kpi"><div class="kl">🤝 ${T('กิลพันธมิตร')}</div><div class="kv">${part.length}</div></div><div class="kpi"><div class="kl">${T('ผลแข่ง')}</div><div class="kv" style="white-space:nowrap"><span style="color:var(--good)">${w}W</span> · <span style="color:var(--bad,#e05d5d)">${l}L</span></div></div></div>
+  <div class="card"><div class="head"><h2>🔒 ${T('รายชื่อที่ลงแข่ง')}</h2><span class="note">${R?`🔒 ${T('ล็อกแล้ว')} ${dtTh(R.at)}`:T('ยังไม่ล็อก — แสดงสมาชิกในกิลด์ตอนนี้')}</span></div>
+    ${st?`<div class="row" style="gap:6px;justify-content:flex-start;margin-bottom:8px"><button class="${R?'':'pri'} sm" data-od="lock">🔒 ${R?T('ล็อกใหม่จากรายชื่อกิลด์ตอนนี้'):T('ล็อกรายชื่อจากกิลด์ตอนนี้')}</button>${R?`<button class="sm ghost" data-od="unlock">🔓 ${T('ปลดล็อก')}</button>`:''}<button class="sm ghost" data-od="copy">📋 ${T('คัดลอกรายชื่อ')}</button></div>`:''}
+    ${gone.length?`<div class="warnbox" style="margin:6px 0">⚠️ ${T('อยู่ในรายชื่อแข่งแต่ไม่อยู่ในกิลด์แล้ว')} (${gone.length}): ${gone.map(x=>esc(x.n)).join(', ')}</div>`:''}
+    ${extra.length?`<div class="warnbox" style="margin:6px 0">ℹ️ ${T('อยู่ในกิลด์แต่ไม่อยู่ในรายชื่อแข่ง')} (${extra.length}): ${extra.map(x=>esc(x.name)).join(', ')}</div>`:''}
+    <div class="row" style="gap:5px;justify-content:flex-start;flex-wrap:wrap;margin:6px 0">${Object.entries(byCls).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<span class="chip">${ico(c,16)} ${esc(c)} <b>${n}</b></span>`).join('')}</div>
+    <div class="odcols"><div><h3>🌙 ${T('คนกิลเรา')} (${ours.length})</h3><div class="scroll attwrap"><table class="atttbl"><tbody>${ours.slice().sort((a,b)=>(b.g||0)-(a.g||0)).map(row).join('')}</tbody></table></div></div>
+    <div><h3>🤝 ${T('กิลพันธมิตร')} (${part.length}) <span class="note">${T('เข้ากิลตั้งแต่')} ${ODSTART}</span></h3><div class="scroll attwrap"><table class="atttbl"><tbody>${part.slice().sort((a,b)=>(b.g||0)-(a.g||0)).map(row).join('')}</tbody></table></div></div></div></div>
+  <div class="card"><div class="head"><h2>🛡️ ${T('จัดปาร์ตี้ Odin')}</h2><span class="note">${T('จัดแล้ว')} ${placed}/150</span></div>
+    <p class="note">${T('ลำดับ: ตี้ประจำ → ตี้ Guild League → เติมช่องว่าง · ถ้าล็อกรายชื่อแล้ว ใช้เฉพาะคนในรายชื่อแข่ง')}</p>
+    <a class="btn pri" href="#party" data-od="goparty">🛡️ ${T('ไปหน้าจัดปาร์ตี้ Odin')}</a></div>
+  <div class="card"><div class="head"><h2>📅 ${T('ตารางแข่ง + ผล')}</h2>${st&&odEd!=='new'?`<button class="sm" data-od="madd">➕ ${T('เพิ่มนัดแข่ง')}</button>`:''}</div>
+    <div class="scroll"><table class="atttbl" style="width:100%"><thead><tr><th>${T('วัน/เวลา')}</th><th>${T('รอบ')}</th><th>${T('คู่แข่ง')}</th><th>${T('ผล')}</th><th>${T('สกอร์')}</th><th>${T('หมายเหตุ')}</th></tr></thead><tbody>${odEd==='new'?mrow({id:'new'}):''}${M.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')).map(mrow).join('')||(odEd==='new'?'':`<tr><td colspan="6" class="empty">${T('ยังไม่มีนัดแข่ง')}</td></tr>`)}</tbody></table></div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-od]');if(!b)return;const a=b.dataset.od;
+  if(a==='goparty'){try{sessionStorage.setItem('tm-pb','odin')}catch(_){}pbKey='odin';setTimeout(()=>{if(view==='party')renderParty()},0);return}
+  if(!stfx())return;
+  if(a==='lock'){meta.odinRoster={at:Date.now(),list:model.P.map(p=>({n:p.name,c:p.cls,g:p.gear,pt:odPartner(p)}))};saveMeta();renderOdinV();say(T('ล็อกรายชื่อแล้ว'));return}
+  if(a==='unlock'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=T('กดอีกครั้งเพื่อยืนยัน');return}meta.odinRoster=null;saveMeta();renderOdinV();return}
+  if(a==='copy'){const L=(meta.odinRoster?meta.odinRoster.list:model.P.map(p=>({n:p.name})));navigator.clipboard.writeText(L.map((x,i)=>`${i+1}. ${x.n}`).join('\n')).then(()=>say(`${T('คัดลอกแล้ว')} ${L.length}`),()=>{});return}
+  if(a==='madd'){odEd='new';renderOdinV();return}if(a==='medit'){odEd=b.dataset.id;renderOdinV();return}if(a==='mcancel'){odEd=null;renderOdinV();return}
+  if(a==='mdel'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';return}meta.odinMatches=(meta.odinMatches||[]).filter(m=>m.id!==b.dataset.id);odEd=null;saveMeta();renderOdinV();return}
+  if(a==='msave'){const v=id=>($(id)||{}).value||'';const m={date:v('odD'),time:v('odT'),round:v('odR'),opp:v('odO'),res:v('odRes'),score:v('odS'),note:v('odN')};let L=(meta.odinMatches||[]).slice();if(b.dataset.id==='new')L.push({id:'m'+Date.now().toString(36),...m});else L=L.map(x=>x.id===b.dataset.id?{...x,...m}:x);meta.odinMatches=L;odEd=null;saveMeta();renderOdinV();return}});
 // ===== Party board image (GL / Siege) =====
 var PBCOL=['#e8423f','#f2a900','#3fa7e8','#5fc46a','#b46ae8','#e86ab4','#2ec4b6','#ff7f50','#8d99ae','#c9a227','#6a8ee8','#e85d75'];
 async function pbImage(k,d){const def=PBDEF[k],lv=new Set(leaves.filter(l=>l.week===monKey(Date.now())&&(l.acts||[]).includes(k)).map(l=>canon(l.char)));
@@ -3106,7 +3147,7 @@ async function pbPostImage(k,d){if(!dcOn('party'))return false;const blob=await 
   try{const r=await fetch(dcHooks.party,{method:'POST',body:fd});return r.ok}catch(e){return false}}
 window.__pb={pbImage};
 
-const hv=()=>{const h=location.hash.slice(1);if(h==='leave'){leaveOpen=true;setView('party');const go=(n)=>{const e=$('evTop');if(e&&e.querySelector('.lvbox,.lvbar')){e.scrollIntoView({behavior:'smooth',block:'start'})}else if(n>0)setTimeout(()=>go(n-1),500)};go(20);return}setView(h==='auction'||h==='party'||h==='gl'||h==='mine'?(h==='mine'?'dash':h):'dash')};window.addEventListener('hashchange',hv);hv();
+const hv=()=>{const h=location.hash.slice(1);if(h==='leave'){leaveOpen=true;setView('party');const go=(n)=>{const e=$('evTop');if(e&&e.querySelector('.lvbox,.lvbar')){e.scrollIntoView({behavior:'smooth',block:'start'})}else if(n>0)setTimeout(()=>go(n-1),500)};go(20);return}setView(h==='auction'||h==='party'||h==='gl'||h==='odin'||h==='mine'?(h==='mine'?'dash':h):'dash')};window.addEventListener('hashchange',hv);hv();
 startTr();
 const cfg=FB_CONFIG||ls.get('tm-fb');
 if(cfg){setMeta(null);render();useCloud(cfg).catch(er=>{say('เชื่อมฐานข้อมูล ไม่ได้ ใช้ข้อมูลในเครื่องแทน: '+er.message);useLocal()})}else useLocal();
