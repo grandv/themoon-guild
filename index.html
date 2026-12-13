@@ -2290,6 +2290,7 @@ function pbApplyBuddies(k,d){if(!model||!BUDACT.includes(k))return 0;const B=bud
     const order=isGL(k)?(avg>=thr?['main','down']:['down','main']):['main'];
     let tgt=null;for(const r of order){const P=R[r]||[];const i=P.findIndex(p=>!p.lock&&!(p.m||[]).some(Boolean));if(i>=0){tgt={r,i};break}}
     if(!tgt)for(const r of order){const P=R[r]||[];let best=-1,bn=99;P.forEach((p,i)=>{if(p.lock||p.buddy)return;const n=(p.m||[]).filter(Boolean).length;if(n<bn){bn=n;best=i}});if(best>=0){tgt={r,i:best};break}}
+    if(!tgt)for(const r of order){const P=R[r]||[];let best=-1,bg=1e18;P.forEach((p,i)=>{if(p.buddy)return;const L=(p.m||[]).filter(Boolean);const g=L.length?L.reduce((a,c)=>a+((pInfo(c)||{}).gear||0),0)/L.length:0;if(g<bg){bg=g;best=i}});if(best>=0){tgt={r,i:best};break}}
     if(!tgt)continue;const p=R[tgt.r][tgt.i];p.m=[...M,...Array(PSIZE).fill('')].slice(0,PSIZE);p.buddy=b.id;p.lock=M.length>=PSIZE;p.name=b.name;moved++}
   return moved}
 /* fill the open seats of incomplete buddy parties with the roles they lack */
