@@ -1380,7 +1380,9 @@ function botState(){const P=model?model.P:[],wk=monKey(Date.now()),parties={},ev
     summary:{slow:P.filter(p=>p.slow&&!p.ex).sort((a,b)=>a.slowGain-b.slowGain).map(p=>({n:p.name,gear:p.gear,gain:p.slowGain})),
       absent:P.filter(p=>p.att&&p.att.tot>=2&&p.att.abs/p.att.tot>=.5).sort((a,b)=>b.att.abs-a.att.abs).map(p=>({n:p.name,abs:p.att.abs,tot:p.att.tot}))}}}
 function syncBot(force){if(!isCloud()||!user||!isOff()||!model)return;clearTimeout(botSyncT);botSyncT=setTimeout(async()=>{let st;try{st=botState()}catch(e){console.warn(e);return}const j=JSON.stringify(st);if(!force&&j===botLast)return;
-  const r=await botApi('/api/sync',st);if(r&&r.ok){botLast=j;botSyncAt=Date.now();renderDc()}},force?0:4000)}
+  const r=await botApi('/api/sync',st);if(r&&r.ok){botLast=j;botSyncAt=Date.now();renderDc()}botImgSync()},force?0:4000)}
+let botImgLast='';async function botImgSync(){try{const d=pbDoc('gl_thu');if(!(d.parties||[]).some(p=>(p.m||[]).some(Boolean)))return;const sig=JSON.stringify([d.parties,d.down,LANG,leaves.filter(l=>l.week===monKey(Date.now())).map(l=>l.char+(l.acts||[]).join())]);if(sig===botImgLast)return;const tok=await FB.auth.currentUser.getIdToken();
+  for(const k of ['gl_tue','gl_thu']){const b=await pbImage(k,pbDoc(k));if(!b)return;const r=await fetch(BOT+'/api/img?k='+k,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'image/png'},body:b});if(!r.ok)return}botImgLast=sig}catch(e){console.warn('img',e)}}
 let botInfo=null,revBusy=false;
 async function loadBotInfo(){if(!isOff())return;const r=await botApi('/api/linkinfo');if(r){botInfo=r;if(r.links)dcLinks=r.links;renderAccess();autoRevoke()}}
 function autoRevoke(){if(revBusy||!FB||!isOff()||!isCloud()||!model||model.P.length<30)return;
