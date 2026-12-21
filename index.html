@@ -144,7 +144,7 @@ button.big{font-size:16px;padding:9px 18px;min-height:42px}
 
 body[data-view="auction"] main>section:not(.v-auction):not(#gate),body[data-view="party"] main>section:not(.v-party):not(#gate),body[data-view="dash"] main>section.v-auction,body[data-view="dash"] main>section.v-party,body:not([data-view]) main>section.v-auction,body:not([data-view]) main>section.v-party{display:none!important}
 body[data-view="auction"] #msg,body[data-view="party"] #msg,body[data-view="gl"] #msg{display:block}
-body:not([data-view="gl"]) main>section.v-gl{display:none!important}body:not([data-view="odin"]) main>section.v-odin{display:none!important}body[data-view="odin"] main>section:not(.v-odin):not(#gate){display:none!important}body[data-view="gl"] main>section:not(.v-gl):not(#gate){display:none!important}
+body:not([data-view="gl"]) main>section.v-gl{display:none!important}body:not([data-view="odin"]) main>section.v-odin{display:none!important}nav a[href="#odin"],#odinCard,#pbTab [data-v="odin"]{display:none!important}body[data-view="odin"] main>section:not(.v-odin):not(#gate){display:none!important}body[data-view="gl"] main>section:not(.v-gl):not(#gate){display:none!important}
 .glpick{margin:12px 0 4px}.glpickh{margin-bottom:6px}
 .glmatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .glall{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2,transparent);color:inherit;cursor:pointer;font-size:15px}
@@ -632,6 +632,7 @@ body.dragging::after{content:'วางไฟล์ CSV ที่นี่ (ห�
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
+const ODIN_ON=false; /* Odin (Legend Cup) ended 2026-12-21 — set true to bring the page back */
 {
 /* วาง config ตรงนี้ เพื่อให้ทุกคนที่เปิดลิงก์เห็นข้อมูลชุดเดียวกัน (หรือวางในหน้า ตั้งค่า) */
 const FB_CONFIG={apiKey:"AIzaSyA_Np440xRhf0eS7NCa1BRNir0wqs5-2aw",authDomain:"themoon-guild.firebaseapp.com",projectId:"themoon-guild",storageBucket:"themoon-guild.firebasestorage.app",messagingSenderId:"72247970064",appId:"1:72247970064:web:e2181b8bb95dce554b3d95"};
@@ -2224,12 +2225,13 @@ function evtList(){return [...events].sort((a,b)=>a.at-b.at)}
 const EVIMG={gl_tue:'gonghuiliansai',gl_thu:'gonghuiliansai',siege:'gongchengzhan',polar:'heibaizhanjing'};
 const evIco=(k,sz=24)=>`<img class="evico" src="https://roworlddb.com/media/images/activity/icon_activity_${EVIMG[k]}.webp" width="${sz}" height="${sz}" alt="" referrerpolicy="no-referrer">`;
 const PBDEF={gl_tue:{n:'Guild League',d:'วันอังคาร',t:'21:30–21:55 · 22:00–22:25',p:12,ic:'🏆'},gl_thu:{n:'Guild League',d:'วันพฤหัสบดี',t:'22:00–22:25',p:12,ic:'🏆'},siege:{n:'ศึกชิงปราสาท',d:'วันอาทิตย์',t:'21:00–22:00',p:30,ic:'🏰'},polar:{n:'Polarity Zone',d:'วันอาทิตย์',t:'12:00–21:00 · เปิดแล้วเล่นได้ 90 นาที',p:0,ic:'☯️'},odin:{n:'Odin',d:'Legend Cup',t:'',p:30,ic:'⚔️'}};
+if(!ODIN_ON)delete PBDEF.odin;
 const PSIZE=5,POLCAP=50;
 const PCOLS=['#e05d5d','#f08c3a','#e6c14a','#5fb87c','#2fb3a6','#4f9de0','#6f6fe0','#a274e0','#e06fb4','#8a8f9e'];
 const pName=(p,i)=>p&&p.name?p.name:T('ปาร์ตี้')+' '+(i+1);
 const wName=(d,k,w)=>{const L=pbList(k,d,w.r)||[];return pName(L[w.i],w.i)};
 let pbEdit=null,pbColor=null;
-const pbSK=k=>k==='gl_tue'?'gl_thu':k;let pbData=new Proxy({},{get:(t,p)=>t[pbSK(p)],set:(t,p,v)=>{t[pbSK(p)]=v;return true},has:(t,p)=>pbSK(p) in t}),pbKey=(()=>{try{return pbSK(sessionStorage.getItem('tm-pb')||'gl_thu')}catch(e){return 'gl_thu'}})(),pbSel=null,pbQ='',pbRole='',pbHide=false;
+const pbSK=k=>k==='gl_tue'?'gl_thu':k;let pbData=new Proxy({},{get:(t,p)=>t[pbSK(p)],set:(t,p,v)=>{t[pbSK(p)]=v;return true},has:(t,p)=>pbSK(p) in t}),pbKey=(()=>{try{const v=pbSK(sessionStorage.getItem('tm-pb')||'gl_thu');return PBDEF[v]?v:'gl_thu'}catch(e){return 'gl_thu'}})(),pbSel=null,pbQ='',pbRole='',pbHide=false;
 /* leave system hook — will read the upcoming leave records (หน้า สมาชิก) */
 let onLeave=(c,key)=>false;
 const emptyParty=()=>({id:uid(),m:Array(PSIZE).fill(''),lock:false});
@@ -2284,10 +2286,10 @@ function pbSubPlan(k,d){if(!model||k==='polar')return false;const wk=nextOcc(k);
 const glNextK=()=>actDate('gl_tue',nextOcc('gl_tue')).getTime()<actDate('gl_thu',nextOcc('gl_thu')).getTime()?'gl_tue':'gl_thu';let pbSubT=null;function pbSubSyncAll(){if(!stfx()||!model)return;clearTimeout(pbSubT);pbSubT=setTimeout(()=>{[glNextK(),'siege'].forEach(k=>{if(!pbData[k])return;const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))return;if(pbSubPlan(k,d))pbSave(k,d,true)})},2500)}
 const pbSubOf=(d,r,i,j,c)=>((d.subs&&d.subs.list)||[]).find(x=>x.r===r&&x.i===i&&x.j===j&&canon(x.sub)===canon(c));
 function pbPurge(k,d,out){/* remove members who left the guild, even from locked parties; keep their seat open */
-  const sk=new Set(((meta.odin||{}).list||[]).map(canon));let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)&&!sk.has(canon(c))){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
+  const sk=new Set((ODIN_ON&&(meta.odin||{}).list||[]).map(canon));let n=0;pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{p.m=(p.m||[]).map(c=>{if(c&&!pInfo(c)&&!sk.has(canon(c))){n++;if(out)out.add(c);if(p.lock){p._re=1;p.lock=false}return ''}return c})}));return n}
 function pbRelock(k,d){pbRooms(k,d).forEach(([,P])=>P.forEach(p=>{if(p._re){p.lock=true;delete p._re}}))}
 /* ---- buddy parties (fixed groups that always play together) ---- */
-const BUDACT=['gl_tue','gl_thu','siege','odin'];
+const BUDACT=ODIN_ON?['gl_tue','gl_thu','siege','odin']:['gl_tue','gl_thu','siege'];
 const buds=()=>(meta.buddies||[]);
 function budParse(txt){return String(txt||'').split(/[\n,，、|]+|\s{2,}|\t/).flatMap(x=>{x=x.trim();return x?[x]:[]}).flatMap(x=>pInfo(x)||pInfo(pzResolve(x))?[x]:x.split(/\s+/)).filter(Boolean)}
 function budRes(n){const r=pzResolve(n);return pInfo(r)?r:(pInfo(n)?n:null)}
@@ -2341,7 +2343,7 @@ function pbAutoFill(k,d,out){const gone=pbPurge(k,d,out);pbApplyBuddies(k,d);con
 async function autoPurgeAfterUpload(maxTs){if(!stfx())return;const t0=Date.now();
   while(!(model&&model.L&&model.L.ts>=maxTs)){if(Date.now()-t0>20000)return;await new Promise(r=>setTimeout(r,500))}
   if(model.L.ts!==maxTs&&model.L.ts>maxTs)return;/* uploaded an older file: don't touch */
-  const odinSkip=new Set(((meta.odin||{}).list||[]).map(canon));const pInfo0=pInfo;
+  const odinSkip=new Set((ODIN_ON&&(meta.odin||{}).list||[]).map(canon));const pInfo0=pInfo;
   const out=new Set();let changed=[];const aq=aucQ.filter(q=>q.char&&!pInfo(q.char)&&!odinSkip.has(canon(q.char)));
   for(const k of ['gl_thu','siege']){const d=pbDoc(k);if(!pbRooms(k,d).some(([,P])=>P.some(p=>(p.m||[]).some(Boolean))))continue;const g=pbAutoFill(k,d,out);if(g){await pbSave(k,d);changed.push(k)}}
   let pzOut=[],pzIn=0;if(pzData&&PZT.some(t=>(pzData.teams||{})[t]&&pzData.teams[t].m.length)){const pl=pzPlan();if(pl.out.length){pzOut=pl.out.map(x=>x.n);pzIn=pl.put.length;pl.out.forEach(x=>out.add(x.n));await pzSave(pzApply(pl))}}
@@ -2950,7 +2952,7 @@ function pzPlan(){const d=pzDoc();
   /* 1) re-match renamed names first */
   PZT.forEach(x=>{d.teams[x].m=d.teams[x].m.map(v=>{if(pInfo(v))return v;const r=pzResolve(v);return pInfo(r)?r:v});const seen=new Set();d.teams[x].m=d.teams[x].m.filter(v=>{const k=canon(v);if(seen.has(k))return false;seen.add(k);return true})});
   /* 2) who left the guild → remove now, remember open seats per team */
-  const out=[],vac={A:0,B:0,C:0};const sk=new Set(((meta.odin||{}).list||[]).map(canon));
+  const out=[],vac={A:0,B:0,C:0};const sk=new Set((ODIN_ON&&(meta.odin||{}).list||[]).map(canon));
   PZT.forEach(t=>{d.teams[t].m=d.teams[t].m.filter(n=>{if(!pInfo(n)&&!sk.has(canon(n))){out.push({t,n});vac[t]++;return false}return true})});
   const size=t=>d.teams[t].m.length,teamOf=c=>PZT.find(t=>d.teams[t].m.some(n=>canon(n)===canon(c)));
   /* 3) buddy parties first: whole group in one team */
@@ -3081,7 +3083,7 @@ var mvRange=1;
 const dd2=t=>{const d=new Date(t);return `${d.getDate()}/${d.getMonth()+1}`};
 function mvHTML(){if(!model||!model.joinEv)return '';const now=Date.now(),d0=new Date();d0.setHours(0,0,0,0);
   const from=mvRange===1?d0.getTime():now-mvRange*864e5;const J=model.joinEv.filter(x=>x.ts>=from).sort((a,b)=>b.ts-a.ts),Lv=model.leaveEv.filter(x=>x.ts>=from).sort((a,b)=>b.ts-a.ts);
-  const odin=new Set(((meta.odin||{}).list||[]));const net=J.length-Lv.length;
+  const odin=new Set((ODIN_ON&&(meta.odin||{}).list||[]));const net=J.length-Lv.length;
   const nm=(x,leave)=>`<span class="mvn">${ico(x.r&&x.r[2],16)}<b>${esc(x.n)}</b>${leave&&odin.has(x.n)?` <span class="tag" title="Odin">⏸ ${T('ชั่วคราว')}</span>`:''}${!leave&&!x.still?` <span class="note">(${T('ออกไปแล้ว')})</span>`:''}</span>`;
   return `<div class="mvbox"><div class="head" style="margin:0"><h3 style="margin:0">👥 ${T('สมาชิกเข้า-ออก')}</h3><div class="seg">${[[1,'วันนี้'],[7,'7 วัน'],[30,'30 วัน']].map(([v,n])=>`<button class="${mvRange===v?'on':''}" data-mvr="${v}">${T(n)}</button>`).join('')}</div></div>
     <div class="kpis"><div class="kpi"><div class="kl">${T('สมาชิกตอนนี้')}</div><div class="kv">${model.P.length}</div></div>
@@ -3187,7 +3189,7 @@ async function pbPostImage(k,d){if(!dcOn('party'))return false;const blob=await 
   try{const r=await fetch(dcHooks.party,{method:'POST',body:fd});return r.ok}catch(e){return false}}
 window.__pb={pbImage};
 
-const hv=()=>{const h=location.hash.slice(1);if(h==='leave'){leaveOpen=true;setView('party');const go=(n)=>{const e=$('evTop');if(e&&e.querySelector('.lvbox,.lvbar')){e.scrollIntoView({behavior:'smooth',block:'start'})}else if(n>0)setTimeout(()=>go(n-1),500)};go(20);return}setView(h==='auction'||h==='party'||h==='gl'||h==='odin'||h==='mine'?(h==='mine'?'dash':h):'dash')};window.addEventListener('hashchange',hv);hv();
+const hv=()=>{const h=location.hash.slice(1);if(h==='leave'){leaveOpen=true;setView('party');const go=(n)=>{const e=$('evTop');if(e&&e.querySelector('.lvbox,.lvbar')){e.scrollIntoView({behavior:'smooth',block:'start'})}else if(n>0)setTimeout(()=>go(n-1),500)};go(20);return}setView(h==='auction'||h==='party'||h==='gl'||(ODIN_ON&&h==='odin')||h==='mine'?(h==='mine'?'dash':h):'dash')};window.addEventListener('hashchange',hv);hv();
 startTr();
 const cfg=FB_CONFIG||ls.get('tm-fb');
 if(cfg){setMeta(null);render();useCloud(cfg).catch(er=>{say('เชื่อมฐานข้อมูล ไม่ได้ ใช้ข้อมูลในเครื่องแทน: '+er.message);useLocal()})}else useLocal();
